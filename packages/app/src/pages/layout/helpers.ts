@@ -24,10 +24,26 @@ function sortSessions(now: number) {
 const isRootVisibleSession = (session: Session, directory: string) =>
   pathKey(session.directory) === pathKey(directory) && !session.parentID && !session.time?.archived
 
+const isRootSession = (session: Session, directory: string) =>
+  pathKey(session.directory) === pathKey(directory) && !session.parentID
+
+const isAnySession = (session: Session, directory: string) =>
+  pathKey(session.directory) === pathKey(directory)
+
 export const roots = (store: SessionStore) =>
   (store.session ?? []).filter((session) => isRootVisibleSession(session, store.path.directory))
 
+export const allRoots = (store: SessionStore) =>
+  (store.session ?? []).filter((session) => isRootSession(session, store.path.directory))
+
+export const anySessions = (store: SessionStore) =>
+  (store.session ?? []).filter((session) => isAnySession(session, store.path.directory))
+
 export const sortedRootSessions = (store: SessionStore, now: number) => roots(store).sort(sortSessions(now))
+
+export const sortedAllRootSessions = (store: SessionStore, now: number) => allRoots(store).sort(sortSessions(now))
+
+export const sortedAnySessions = (store: SessionStore, now: number) => anySessions(store).sort(sortSessions(now))
 
 export const latestRootSession = (stores: SessionStore[], now: number) =>
   stores.flatMap(roots).sort(sortSessions(now))[0]

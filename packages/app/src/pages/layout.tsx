@@ -71,6 +71,8 @@ import {
   errorMessage,
   latestRootSession,
   sortedRootSessions,
+  sortedAllRootSessions,
+  sortedAnySessions,
 } from "./layout/helpers"
 import {
   collectNewSessionDeepLinks,
@@ -86,6 +88,7 @@ import {
   type WorkspaceSidebarContext,
 } from "./layout/sidebar-workspace"
 import { ProjectDragOverlay, SortableProject, type ProjectSidebarContext } from "./layout/sidebar-project"
+import { SessionItem } from "./layout/sidebar-items"
 import { SidebarContent } from "./layout/sidebar-shell"
 
 export default function Layout(props: ParentProps) {
@@ -160,6 +163,7 @@ export default function Layout(props: ParentProps) {
     sizing: false,
     peek: undefined as string | undefined,
     peeked: false,
+    allSessionsOpened: false,
   })
 
   const editor = createInlineEditorController()
@@ -626,6 +630,9 @@ export default function Layout(props: ParentProps) {
   })
 
   const visibleSessionDirs = createMemo(() => {
+    if (state.allSessionsOpened) {
+      return layout.projects.list().flatMap((p) => [p.worktree, ...(p.sandboxes ?? [])])
+    }
     const project = currentProject()
     if (!project) return [] as string[]
     if (!workspaceSetting()) return [project.worktree]
@@ -662,7 +669,9 @@ export default function Layout(props: ParentProps) {
     const result: Session[] = []
     for (const dir of dirs) {
       const [dirStore] = globalSync.child(dir, { bootstrap: true })
-      const dirSessions = sortedRootSessions(dirStore, now)
+      const dirSessions = state.allSessionsOpened
+        ? sortedAnySessions(dirStore, now)
+        : sortedRootSessions(dirStore, now)
       result.push(...dirSessions)
     }
     return result
@@ -2039,6 +2048,66 @@ export default function Layout(props: ParentProps) {
     },
   }
 
+  const AllSessionsPanel = (panelProps: {
+    mobile?: boolean
+    merged?: boolean
+  }) => {
+    const merged = createMemo(() => panelProps.mobile || (panelProps.merged ?? layout.sidebar.opened()))
+    const hover = createMemo(() => !panelProps.mobile && panelProps.merged === false && !layout.sidebar.opened())
+
+    return (
+      <div
+        classList={{
+          "flex flex-col min-h-0 min-w-0 box-border rounded-tl-[12px] px-3": true,
+          "border border-b-0 border-border-weak-base": !merged(),
+          "border-l border-t border-border-weaker-base": merged(),
+          "bg-background-base": merged() || hover(),
+          "bg-background-stronger": !merged() && !hover(),
+          "flex-1 min-w-0": panelProps.mobile,
+          "max-w-full overflow-hidden": panelProps.mobile,
+        }}
+        style={{
+          width: panelProps.mobile ? undefined : `${panel()}px`,
+        }}
+      >
+        <div class="shrink-0 pl-1 py-1">
+          <div class="flex items-start justify-between gap-2 py-2 pl-2 pr-0">
+            <div class="flex flex-col min-w-0">
+              <span class="text-14-medium text-text-strong truncate">
+                {language.t("sidebar.allSessions.title")}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex-1 min-h-0 flex flex-col">
+          <div
+            ref={(el) => {
+              if (!panelProps.mobile) scrollContainerRef = el
+            }}
+            class="size-full flex flex-col py-2 gap-4 overflow-y-auto no-scrollbar [overflow-anchor:none]"
+          >
+            <For each={currentSessions()}>
+              {(session) => (
+                <SessionItem
+                  session={session}
+                  list={currentSessions()}
+                  navList={currentSessions}
+                  slug={base64Encode(session.directory)}
+                  mobile={panelProps.mobile}
+                  sidebarExpanded={sidebarExpanded}
+                  clearHoverProjectSoon={clearHoverProjectSoon}
+                  prefetchSession={prefetchSession}
+                  archiveSession={archiveSession}
+                />
+              )}
+            </For>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   const SidebarPanel = (panelProps: {
     project: Accessor<LocalProject | undefined>
     mobile?: boolean
@@ -2356,15 +2425,20 @@ export default function Layout(props: ParentProps) {
       openProjectLabel={language.t("command.project.open")}
       openProjectKeybind={() => command.keybind("project.open")}
       onOpenProject={chooseProject}
+      allSessionsLabel={() => language.t("sidebar.allSessions.label")}
+      onOpenAllSessions={() => setState("allSessionsOpened", (v) => !v)}
       renderProjectOverlay={projectOverlay}
       settingsLabel={() => language.t("sidebar.settings")}
       settingsKeybind={() => command.keybind("settings.open")}
       onOpenSettings={openSettings}
       helpLabel={() => language.t("sidebar.help")}
       onOpenHelp={() => platform.openLink("https://opencode.ai/desktop-feedback")}
-      renderPanel={() =>
-        mobile ? <SidebarPanel project={currentProject} mobile /> : <SidebarPanel project={currentProject} merged />
-      }
+      renderPanel={() => {
+        if (state.allSessionsOpened) {
+          return mobile ? <AllSessionsPanel mobile /> : <AllSessionsPanel merged />
+        }
+        return mobile ? <SidebarPanel project={currentProject} mobile /> : <SidebarPanel project={currentProject} merged />
+      }}
     />
   )
 

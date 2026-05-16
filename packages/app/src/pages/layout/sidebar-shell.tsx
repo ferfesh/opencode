@@ -24,6 +24,8 @@ export const SidebarContent = (props: {
   openProjectLabel: JSX.Element
   openProjectKeybind: Accessor<string | undefined>
   onOpenProject: () => void
+  allSessionsLabel: Accessor<string>
+  onOpenAllSessions: () => void
   renderProjectOverlay: () => JSX.Element
   settingsLabel: Accessor<string>
   settingsKeybind: Accessor<string | undefined>
@@ -66,6 +68,15 @@ export const SidebarContent = (props: {
               <SortableProvider ids={props.projects().map((p) => p.worktree)}>
                 <For each={props.projects()}>{(project) => props.renderProject(project)}</For>
               </SortableProvider>
+              <Tooltip placement={placement()} value={props.allSessionsLabel()}>
+                <IconButton
+                  icon="bubble-5"
+                  variant="ghost"
+                  size="large"
+                  onClick={props.onOpenAllSessions}
+                  aria-label={props.allSessionsLabel()}
+                />
+              </Tooltip>
               <Tooltip
                 placement={placement()}
                 value={
