@@ -2,12 +2,17 @@ import { test, expect } from "bun:test"
 import { mkdir, unlink } from "fs/promises"
 import path from "path"
 
+<<<<<<< HEAD
 import { disposeAllInstances, tmpdir } from "../fixture/fixture"
+=======
+import { disposeAllInstances, tmpdir, withTestInstance } from "../fixture/fixture"
+import { markPluginDependenciesReady } from "../fixture/plugin"
+>>>>>>> upstream/dev
 import { Global } from "@opencode-ai/core/global"
 import { Instance } from "../../src/project/instance"
 import { WithInstance } from "../../src/project/with-instance"
 import { Plugin } from "../../src/plugin/index"
-import { ModelsDev } from "@opencode-ai/core/models"
+import { ModelsDev } from "@opencode-ai/core/models-dev"
 import { Provider } from "@/provider/provider"
 import { ProviderID, ModelID } from "../../src/provider/schema"
 import { Filesystem } from "@/util/filesystem"
@@ -22,8 +27,42 @@ import { Auth } from "@/auth"
 import { RuntimeFlags } from "@/effect/runtime-flags"
 
 const env = makeRuntime(Env.Service, Env.defaultLayer)
+<<<<<<< HEAD
 const set = (k: string, v: string) => env.runSync((svc) => svc.set(k, v))
 const remove = (k: string) => env.runSync((svc) => svc.remove(k))
+=======
+const originalEnv = new Map<string, string | undefined>()
+
+function rememberEnv(k: string) {
+  if (!originalEnv.has(k)) originalEnv.set(k, process.env[k])
+}
+
+const setProcessEnv = (k: string, v: string) =>
+  Effect.sync(() => {
+    rememberEnv(k)
+    process.env[k] = v
+  })
+
+const set = (ctx: InstanceContext, k: string, v: string) => {
+  rememberEnv(k)
+  process.env[k] = v
+  return env.runPromise((svc) => svc.set(k, v).pipe(Effect.provideService(InstanceRef, ctx)))
+}
+const remove = (ctx: InstanceContext, k: string) => {
+  rememberEnv(k)
+  delete process.env[k]
+  return env.runPromise((svc) => svc.remove(k).pipe(Effect.provideService(InstanceRef, ctx)))
+}
+
+afterEach(async () => {
+  for (const [key, value] of originalEnv) {
+    if (value === undefined) delete process.env[key]
+    else process.env[key] = value
+  }
+  originalEnv.clear()
+  await disposeAllInstances()
+})
+>>>>>>> upstream/dev
 
 const providerLayer = (flags: Partial<RuntimeFlags.Info> = {}) =>
   Provider.layer.pipe(
@@ -57,18 +96,24 @@ async function getModel(providerID: ProviderID, modelID: ModelID) {
   return run((provider) => provider.getModel(providerID, modelID))
 }
 
+<<<<<<< HEAD
 async function getLanguage(model: Provider.Model) {
   return run((provider) => provider.getLanguage(model))
 }
 
 async function closest(providerID: ProviderID, query: string[]) {
   return run((provider) => provider.closest(providerID, query))
+=======
+async function closest(providerID: ProviderID, query: string[], ctx: InstanceContext) {
+  return run(ctx, (provider) => provider.closest(providerID, query))
+>>>>>>> upstream/dev
 }
 
 async function getSmallModel(providerID: ProviderID) {
   return run((provider) => provider.getSmallModel(providerID))
 }
 
+<<<<<<< HEAD
 async function defaultModel() {
   return run((provider) => provider.defaultModel())
 }
@@ -81,6 +126,8 @@ async function markPluginDependenciesReady(dir: string) {
   )
 }
 
+=======
+>>>>>>> upstream/dev
 function paid(providers: Awaited<ReturnType<typeof list>>) {
   const item = providers[ProviderID.make("opencode")]
   expect(item).toBeDefined()
@@ -112,6 +159,7 @@ const alphaProviderConfig = {
   },
 }
 
+<<<<<<< HEAD
 test("provider loaded from env variable", async () => {
   await using tmp = await tmpdir({
     init: async (dir) => {
@@ -136,21 +184,154 @@ test("provider loaded from env variable", async () => {
     },
   })
 })
+=======
+it.instance("provider loaded from env variable", () =>
+  Effect.gen(function* () {
+    yield* setProcessEnv("ANTHROPIC_API_KEY", "test-api-key")
+    const providers = yield* Provider.Service.use((provider) => provider.list())
+    expect(providers[ProviderID.anthropic]).toBeDefined()
+    // Provider should retain its connection source even if custom loaders
+    // merge additional options.
+    expect(providers[ProviderID.anthropic].source).toBe("env")
+    expect(providers[ProviderID.anthropic].options.headers["anthropic-beta"]).toBeDefined()
+  }),
+)
+>>>>>>> upstream/dev
 
-test("provider loaded from config with apiKey option", async () => {
-  await using tmp = await tmpdir({
-    init: async (dir) => {
-      await Bun.write(
-        path.join(dir, "opencode.json"),
-        JSON.stringify({
-          $schema: "https://opencode.ai/config.json",
-          provider: {
-            anthropic: {
-              options: {
-                apiKey: "config-api-key",
+it.instance(
+  "provider loaded from config with apiKey option",
+  Effect.gen(function* () {
+    const providers = yield* Provider.Service.use((provider) => provider.list())
+    expect(providers[ProviderID.anthropic]).toBeDefined()
+  }),
+  {
+    config: {
+      provider: {
+        anthropic: {
+          options: {
+            apiKey: "config-api-key",
+          },
+        },
+      },
+    },
+  },
+)
+
+it.instance(
+  "disabled_providers excludes provider",
+  Effect.gen(function* () {
+    yield* setProcessEnv("ANTHROPIC_API_KEY", "test-api-key")
+    const providers = yield* Provider.Service.use((provider) => provider.list())
+    expect(providers[ProviderID.anthropic]).toBeUndefined()
+  }),
+  { config: { disabled_providers: ["anthropic"] } },
+)
+
+it.instance(
+  "enabled_providers restricts to only listed providers",
+  Effect.gen(function* () {
+    yield* setProcessEnv("ANTHROPIC_API_KEY", "test-api-key")
+    yield* setProcessEnv("OPENAI_API_KEY", "test-openai-key")
+    const providers = yield* Provider.Service.use((provider) => provider.list())
+    expect(providers[ProviderID.anthropic]).toBeDefined()
+    expect(providers[ProviderID.openai]).toBeUndefined()
+  }),
+  { config: { enabled_providers: ["anthropic"] } },
+)
+
+it.instance(
+  "model whitelist filters models for provider",
+  Effect.gen(function* () {
+    yield* setProcessEnv("ANTHROPIC_API_KEY", "test-api-key")
+    const providers = yield* Provider.Service.use((provider) => provider.list())
+    expect(providers[ProviderID.anthropic]).toBeDefined()
+    const models = Object.keys(providers[ProviderID.anthropic].models)
+    expect(models).toContain("claude-sonnet-4-20250514")
+    expect(models.length).toBe(1)
+  }),
+  {
+    config: {
+      provider: {
+        anthropic: {
+          whitelist: ["claude-sonnet-4-20250514"],
+        },
+      },
+    },
+  },
+)
+
+it.instance(
+  "model blacklist excludes specific models",
+  Effect.gen(function* () {
+    yield* setProcessEnv("ANTHROPIC_API_KEY", "test-api-key")
+    const providers = yield* Provider.Service.use((provider) => provider.list())
+    expect(providers[ProviderID.anthropic]).toBeDefined()
+    const models = Object.keys(providers[ProviderID.anthropic].models)
+    expect(models).not.toContain("claude-sonnet-4-20250514")
+  }),
+  {
+    config: {
+      provider: {
+        anthropic: {
+          blacklist: ["claude-sonnet-4-20250514"],
+        },
+      },
+    },
+  },
+)
+
+it.instance(
+  "custom model alias via config",
+  Effect.gen(function* () {
+    yield* setProcessEnv("ANTHROPIC_API_KEY", "test-api-key")
+    const providers = yield* Provider.Service.use((provider) => provider.list())
+    expect(providers[ProviderID.anthropic]).toBeDefined()
+    expect(providers[ProviderID.anthropic].models["my-alias"]).toBeDefined()
+    expect(providers[ProviderID.anthropic].models["my-alias"].name).toBe("My Custom Alias")
+  }),
+  {
+    config: {
+      provider: {
+        anthropic: {
+          models: {
+            "my-alias": {
+              id: "claude-sonnet-4-20250514",
+              name: "My Custom Alias",
+            },
+          },
+        },
+      },
+    },
+  },
+)
+
+it.instance(
+  "custom provider with npm package",
+  Effect.gen(function* () {
+    const providers = yield* Provider.Service.use((provider) => provider.list())
+    expect(providers[ProviderID.make("custom-provider")]).toBeDefined()
+    expect(providers[ProviderID.make("custom-provider")].name).toBe("Custom Provider")
+    expect(providers[ProviderID.make("custom-provider")].models["custom-model"]).toBeDefined()
+  }),
+  {
+    config: {
+      provider: {
+        "custom-provider": {
+          name: "Custom Provider",
+          npm: "@ai-sdk/openai-compatible",
+          api: "https://api.custom.com/v1",
+          env: ["CUSTOM_API_KEY"],
+          models: {
+            "custom-model": {
+              name: "Custom Model",
+              tool_call: true,
+              limit: {
+                context: 128000,
+                output: 4096,
               },
             },
           },
+<<<<<<< HEAD
         }),
       )
     },
@@ -221,10 +402,15 @@ test("model whitelist filters models for provider", async () => {
             anthropic: {
               whitelist: ["claude-sonnet-4-20250514"],
             },
+=======
+          options: {
+            apiKey: "custom-key",
+>>>>>>> upstream/dev
           },
-        }),
-      )
+        },
+      },
     },
+<<<<<<< HEAD
   })
   await WithInstance.provide({
     directory: tmp.path,
@@ -342,6 +528,10 @@ test("custom provider with npm package", async () => {
     },
   })
 })
+=======
+  },
+)
+>>>>>>> upstream/dev
 
 it.instance(
   "filters alpha provider models by default",
@@ -363,48 +553,38 @@ experimentalModels.instance(
   { config: alphaProviderConfig },
 )
 
-test("custom DeepSeek openai-compatible model defaults interleaved reasoning field", async () => {
-  await using tmp = await tmpdir({
-    init: async (dir) => {
-      await Bun.write(
-        path.join(dir, "opencode.json"),
-        JSON.stringify({
-          $schema: "https://opencode.ai/config.json",
-          provider: {
-            "custom-provider": {
-              name: "Custom Provider",
-              npm: "@ai-sdk/openai-compatible",
-              api: "https://api.custom.com/v1",
-              models: {
-                "deepseek-r1": {
-                  name: "DeepSeek R1",
-                },
-                "deepseek-details": {
-                  name: "DeepSeek Details",
-                  interleaved: { field: "reasoning_details" },
-                },
-                "custom-model": {
-                  name: "Custom Model",
-                },
-              },
-              options: {
-                apiKey: "custom-key",
-              },
+it.instance(
+  "custom DeepSeek openai-compatible model defaults interleaved reasoning field",
+  Effect.gen(function* () {
+    const providers = yield* Provider.Service.use((provider) => provider.list())
+    const provider = providers[ProviderID.make("custom-provider")]
+    expect(provider.models["deepseek-r1"].capabilities.interleaved).toEqual({ field: "reasoning_content" })
+    expect(provider.models["deepseek-details"].capabilities.interleaved).toEqual({ field: "reasoning_details" })
+    expect(provider.models["custom-model"].capabilities.interleaved).toBe(false)
+    expect(providers[ProviderID.make("custom-anthropic-provider")].models["deepseek-r1"].capabilities.interleaved).toBe(
+      false,
+    )
+  }),
+  {
+    config: {
+      provider: {
+        "custom-provider": {
+          name: "Custom Provider",
+          npm: "@ai-sdk/openai-compatible",
+          api: "https://api.custom.com/v1",
+          models: {
+            "deepseek-r1": {
+              name: "DeepSeek R1",
             },
-            "custom-anthropic-provider": {
-              name: "Custom Anthropic Provider",
-              npm: "@ai-sdk/anthropic",
-              api: "https://api.custom.com/v1",
-              models: {
-                "deepseek-r1": {
-                  name: "DeepSeek R1",
-                },
-              },
-              options: {
-                apiKey: "custom-key",
-              },
+            "deepseek-details": {
+              name: "DeepSeek Details",
+              interleaved: { field: "reasoning_details" },
+            },
+            "custom-model": {
+              name: "Custom Model",
             },
           },
+<<<<<<< HEAD
         }),
       )
     },
@@ -437,11 +617,28 @@ test("env variable takes precedence, config merges options", async () => {
                 timeout: 60000,
                 chunkTimeout: 15000,
               },
+=======
+          options: {
+            apiKey: "custom-key",
+          },
+        },
+        "custom-anthropic-provider": {
+          name: "Custom Anthropic Provider",
+          npm: "@ai-sdk/anthropic",
+          api: "https://api.custom.com/v1",
+          models: {
+            "deepseek-r1": {
+              name: "DeepSeek R1",
+>>>>>>> upstream/dev
             },
           },
-        }),
-      )
+          options: {
+            apiKey: "custom-key",
+          },
+        },
+      },
     },
+<<<<<<< HEAD
   })
   await WithInstance.provide({
     directory: tmp.path,
@@ -455,17 +652,33 @@ test("env variable takes precedence, config merges options", async () => {
     },
   })
 })
+=======
+  },
+)
+>>>>>>> upstream/dev
 
-test("getModel returns model for valid provider/model", async () => {
-  await using tmp = await tmpdir({
-    init: async (dir) => {
-      await Bun.write(
-        path.join(dir, "opencode.json"),
-        JSON.stringify({
-          $schema: "https://opencode.ai/config.json",
-        }),
-      )
+it.instance(
+  "env variable takes precedence, config merges options",
+  Effect.gen(function* () {
+    yield* setProcessEnv("ANTHROPIC_API_KEY", "env-api-key")
+    const providers = yield* Provider.Service.use((provider) => provider.list())
+    expect(providers[ProviderID.anthropic]).toBeDefined()
+    // Config options should be merged
+    expect(providers[ProviderID.anthropic].options.timeout).toBe(60000)
+    expect(providers[ProviderID.anthropic].options.chunkTimeout).toBe(15000)
+  }),
+  {
+    config: {
+      provider: {
+        anthropic: {
+          options: {
+            timeout: 60000,
+            chunkTimeout: 15000,
+          },
+        },
+      },
     },
+<<<<<<< HEAD
   })
   await WithInstance.provide({
     directory: tmp.path,
@@ -480,6 +693,23 @@ test("getModel returns model for valid provider/model", async () => {
     },
   })
 })
+=======
+  },
+)
+
+it.instance("getModel returns model for valid provider/model", () =>
+  Effect.gen(function* () {
+    yield* setProcessEnv("ANTHROPIC_API_KEY", "test-api-key")
+    const provider = yield* Provider.Service
+    const model = yield* provider.getModel(ProviderID.anthropic, ModelID.make("claude-sonnet-4-20250514"))
+    expect(model).toBeDefined()
+    expect(String(model.providerID)).toBe("anthropic")
+    expect(String(model.id)).toBe("claude-sonnet-4-20250514")
+    const language = yield* provider.getLanguage(model)
+    expect(language).toBeDefined()
+  }),
+)
+>>>>>>> upstream/dev
 
 test("getModel throws ModelNotFoundError for invalid model", async () => {
   await using tmp = await tmpdir({
@@ -494,9 +724,15 @@ test("getModel throws ModelNotFoundError for invalid model", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
       expect(getModel(ProviderID.anthropic, ModelID.make("nonexistent-model"))).rejects.toThrow()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+      expect(getModel(ProviderID.anthropic, ModelID.make("nonexistent-model"), ctx)).rejects.toThrow()
+>>>>>>> upstream/dev
     },
   })
 })
@@ -532,6 +768,7 @@ test("parseModel handles model IDs with slashes", () => {
   expect(String(result.modelID)).toBe("anthropic/claude-3-opus")
 })
 
+<<<<<<< HEAD
 test("defaultModel returns first available model when no config set", async () => {
   await using tmp = await tmpdir({
     init: async (dir) => {
@@ -576,6 +813,27 @@ test("defaultModel respects config model setting", async () => {
     },
   })
 })
+=======
+it.instance("defaultModel returns first available model when no config set", () =>
+  Effect.gen(function* () {
+    yield* setProcessEnv("ANTHROPIC_API_KEY", "test-api-key")
+    const model = yield* Provider.Service.use((provider) => provider.defaultModel())
+    expect(model.providerID).toBeDefined()
+    expect(model.modelID).toBeDefined()
+  }),
+)
+
+it.instance(
+  "defaultModel respects config model setting",
+  Effect.gen(function* () {
+    yield* setProcessEnv("ANTHROPIC_API_KEY", "test-api-key")
+    const model = yield* Provider.Service.use((provider) => provider.defaultModel())
+    expect(String(model.providerID)).toBe("anthropic")
+    expect(String(model.modelID)).toBe("claude-sonnet-4-20250514")
+  }),
+  { config: { model: "anthropic/claude-sonnet-4-20250514" } },
+)
+>>>>>>> upstream/dev
 
 it.instance(
   "provider with baseURL from config",
@@ -701,9 +959,15 @@ test("closest finds model by partial match", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
       const result = await closest(ProviderID.anthropic, ["sonnet-4"])
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+      const result = await closest(ProviderID.anthropic, ["sonnet-4"], ctx)
+>>>>>>> upstream/dev
       expect(result).toBeDefined()
       expect(String(result?.providerID)).toBe("anthropic")
       expect(String(result?.modelID)).toContain("sonnet-4")
@@ -754,9 +1018,15 @@ test("getModel uses realIdByKey for aliased models", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       expect(providers[ProviderID.anthropic].models["my-sonnet"]).toBeDefined()
 
       const model = await getModel(ProviderID.anthropic, ModelID.make("my-sonnet"))
@@ -867,9 +1137,15 @@ test("model inherits properties from existing database model", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       const model = providers[ProviderID.anthropic].models["claude-sonnet-4-20250514"]
       expect(model.name).toBe("Custom Name for Sonnet")
       expect(model.capabilities.toolcall).toBe(true)
@@ -893,9 +1169,15 @@ test("disabled_providers prevents loading even with env var", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("OPENAI_API_KEY", "test-openai-key")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "OPENAI_API_KEY", "test-openai-key")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       expect(providers[ProviderID.openai]).toBeUndefined()
     },
   })
@@ -915,10 +1197,17 @@ test("enabled_providers with empty array allows no providers", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
       set("OPENAI_API_KEY", "test-openai-key")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+      await set(ctx, "OPENAI_API_KEY", "test-openai-key")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       expect(Object.keys(providers).length).toBe(0)
     },
   })
@@ -943,9 +1232,15 @@ test("whitelist and blacklist can be combined", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       expect(providers[ProviderID.anthropic]).toBeDefined()
       const models = Object.keys(providers[ProviderID.anthropic].models)
       expect(models).toContain("claude-sonnet-4-20250514")
@@ -1050,9 +1345,15 @@ test("getSmallModel returns appropriate small model", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
       const model = await getSmallModel(ProviderID.anthropic)
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+      const model = await getSmallModel(ProviderID.anthropic, ctx)
+>>>>>>> upstream/dev
       expect(model).toBeDefined()
       expect(model?.id).toContain("haiku")
     },
@@ -1073,9 +1374,15 @@ test("getSmallModel respects config small_model override", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
       const model = await getSmallModel(ProviderID.anthropic)
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+      const model = await getSmallModel(ProviderID.anthropic, ctx)
+>>>>>>> upstream/dev
       expect(model).toBeDefined()
       expect(String(model?.providerID)).toBe("anthropic")
       expect(String(model?.id)).toBe("claude-sonnet-4-20250514")
@@ -1097,9 +1404,15 @@ test("getSmallModel ignores invalid config small_model", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
       expect(await getSmallModel(ProviderID.anthropic)).toBeUndefined()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+      expect(await getSmallModel(ProviderID.anthropic, ctx)).toBeUndefined()
+>>>>>>> upstream/dev
     },
   })
 })
@@ -1140,10 +1453,17 @@ test("multiple providers can be configured simultaneously", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-anthropic-key")
       set("OPENAI_API_KEY", "test-openai-key")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-anthropic-key")
+      await set(ctx, "OPENAI_API_KEY", "test-openai-key")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       expect(providers[ProviderID.anthropic]).toBeDefined()
       expect(providers[ProviderID.openai]).toBeDefined()
       expect(providers[ProviderID.anthropic].options.timeout).toBe(30000)
@@ -1217,9 +1537,15 @@ test("model alias name defaults to alias key when id differs", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       expect(providers[ProviderID.anthropic].models["sonnet"].name).toBe("sonnet")
     },
   })
@@ -1255,9 +1581,15 @@ test("provider with multiple env var options only includes apiKey when single en
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("MULTI_ENV_KEY_1", "test-key")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "MULTI_ENV_KEY_1", "test-key")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       expect(providers[ProviderID.make("multi-env")]).toBeDefined()
       // When multiple env options exist, key should NOT be auto-set
       expect(providers[ProviderID.make("multi-env")].key).toBeUndefined()
@@ -1295,9 +1627,15 @@ test("provider with single env var includes apiKey automatically", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("SINGLE_ENV_KEY", "my-api-key")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "SINGLE_ENV_KEY", "my-api-key")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       expect(providers[ProviderID.make("single-env")]).toBeDefined()
       // Single env option should auto-set key
       expect(providers[ProviderID.make("single-env")].key).toBe("my-api-key")
@@ -1330,9 +1668,15 @@ test("model cost overrides existing cost values", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       const model = providers[ProviderID.anthropic].models["claude-sonnet-4-20250514"]
       expect(model.cost.input).toBe(999)
       expect(model.cost.output).toBe(888)
@@ -1407,11 +1751,19 @@ test("disabled_providers and enabled_providers interaction", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-anthropic")
       set("OPENAI_API_KEY", "test-openai")
       set("GOOGLE_GENERATIVE_AI_API_KEY", "test-google")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-anthropic")
+      await set(ctx, "OPENAI_API_KEY", "test-openai")
+      await set(ctx, "GOOGLE_GENERATIVE_AI_API_KEY", "test-google")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       // anthropic: in enabled, not in disabled = allowed
       expect(providers[ProviderID.anthropic]).toBeDefined()
       // openai: in enabled, but also in disabled = NOT allowed
@@ -1565,8 +1917,13 @@ test("provider env fallback - second env var used if first missing", async () =>
     directory: tmp.path,
     fn: async () => {
       // Only set fallback, not primary
+<<<<<<< HEAD
       set("FALLBACK_KEY", "fallback-api-key")
       const providers = await list()
+=======
+      await set(ctx, "FALLBACK_KEY", "fallback-api-key")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       // Provider should load because fallback env var is set
       expect(providers[ProviderID.make("fallback-env")]).toBeDefined()
     },
@@ -1586,10 +1943,17 @@ test("getModel returns consistent results", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
       const model1 = await getModel(ProviderID.anthropic, ModelID.make("claude-sonnet-4-20250514"))
       const model2 = await getModel(ProviderID.anthropic, ModelID.make("claude-sonnet-4-20250514"))
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+      const model1 = await getModel(ProviderID.anthropic, ModelID.make("claude-sonnet-4-20250514"), ctx)
+      const model2 = await getModel(ProviderID.anthropic, ModelID.make("claude-sonnet-4-20250514"), ctx)
+>>>>>>> upstream/dev
       expect(model1.providerID).toEqual(model2.providerID)
       expect(model1.id).toEqual(model2.id)
       expect(model1).toEqual(model2)
@@ -1645,8 +2009,13 @@ test("ModelNotFoundError includes suggestions for typos", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+>>>>>>> upstream/dev
       try {
         await getModel(ProviderID.anthropic, ModelID.make("claude-sonet-4")) // typo: sonet instead of sonnet
         expect(true).toBe(false) // Should not reach here
@@ -1671,8 +2040,13 @@ test("ModelNotFoundError for provider includes suggestions", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+>>>>>>> upstream/dev
       try {
         await getModel(ProviderID.make("antropic"), ModelID.make("claude-sonnet-4")) // typo: antropic
         expect(true).toBe(false) // Should not reach here
@@ -1697,8 +2071,13 @@ test("ModelNotFoundError suggests catalog models for unloaded providers", async 
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       remove("OPENCODE_API_KEY")
+=======
+    fn: async (ctx) => {
+      await remove(ctx, "OPENCODE_API_KEY")
+>>>>>>> upstream/dev
       try {
         await getModel(ProviderID.opencode, ModelID.make("claude-haiku-fake-model"))
         throw new Error("expected model lookup to fail")
@@ -1743,9 +2122,15 @@ test("getProvider returns provider info", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
       const provider = await getProvider(ProviderID.anthropic)
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+      const provider = await getProvider(ProviderID.anthropic, ctx)
+>>>>>>> upstream/dev
       expect(provider).toBeDefined()
       expect(String(provider?.id)).toBe("anthropic")
     },
@@ -1765,9 +2150,15 @@ test("closest returns undefined when no partial match found", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
       const result = await closest(ProviderID.anthropic, ["nonexistent-xyz-model"])
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+      const result = await closest(ProviderID.anthropic, ["nonexistent-xyz-model"], ctx)
+>>>>>>> upstream/dev
       expect(result).toBeUndefined()
     },
   })
@@ -1786,8 +2177,13 @@ test("closest checks multiple query terms in order", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+>>>>>>> upstream/dev
       // First term won't match, second will
       const result = await closest(ProviderID.anthropic, ["nonexistent", "haiku"])
       expect(result).toBeDefined()
@@ -1856,9 +2252,15 @@ test("provider options are deeply merged", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       // Custom options should be merged
       expect(providers[ProviderID.anthropic].options.timeout).toBe(30000)
       expect(providers[ProviderID.anthropic].options.headers["X-Custom"]).toBe("custom-value")
@@ -1986,9 +2388,15 @@ test("custom model inherits npm package from models.dev provider config", async 
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("OPENAI_API_KEY", "test-api-key")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "OPENAI_API_KEY", "test-api-key")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       const model = providers[ProviderID.openai].models["my-custom-model"]
       expect(model).toBeDefined()
       expect(model.api.npm).toBe("@ai-sdk/openai")
@@ -2019,9 +2427,15 @@ test("custom model inherits api.url from models.dev provider", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("OPENROUTER_API_KEY", "test-api-key")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "OPENROUTER_API_KEY", "test-api-key")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       expect(providers[ProviderID.openrouter]).toBeDefined()
 
       // New model not in database should inherit api.url from provider
@@ -2150,9 +2564,15 @@ test("model variants are generated for reasoning models", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       // Claude sonnet 4 has reasoning capability
       const model = providers[ProviderID.anthropic].models["claude-sonnet-4-20250514"]
       expect(model.capabilities.reasoning).toBe(true)
@@ -2186,9 +2606,15 @@ test("model variants can be disabled via config", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       const model = providers[ProviderID.anthropic].models["claude-sonnet-4-20250514"]
       expect(model.variants).toBeDefined()
       expect(model.variants!["high"]).toBeUndefined()
@@ -2227,9 +2653,15 @@ test("model variants can be customized via config", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       const model = providers[ProviderID.anthropic].models["claude-sonnet-4-20250514"]
       expect(model.variants!["high"]).toBeDefined()
       expect(model.variants!["high"].thinking.budgetTokens).toBe(20000)
@@ -2264,9 +2696,15 @@ test("disabled key is stripped from variant config", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       const model = providers[ProviderID.anthropic].models["claude-sonnet-4-20250514"]
       expect(model.variants!["max"]).toBeDefined()
       expect(model.variants!["max"].disabled).toBeUndefined()
@@ -2300,9 +2738,15 @@ test("all variants can be disabled via config", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       const model = providers[ProviderID.anthropic].models["claude-sonnet-4-20250514"]
       expect(model.variants).toBeDefined()
       expect(Object.keys(model.variants!).length).toBe(0)
@@ -2336,9 +2780,15 @@ test("variant config merges with generated variants", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-api-key")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-api-key")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       const model = providers[ProviderID.anthropic].models["claude-sonnet-4-20250514"]
       expect(model.variants!["high"]).toBeDefined()
       // Should have both the generated thinking config and the custom option
@@ -2372,9 +2822,15 @@ test("variants filtered in second pass for database models", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("OPENAI_API_KEY", "test-api-key")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "OPENAI_API_KEY", "test-api-key")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       const model = providers[ProviderID.openai].models["gpt-5"]
       expect(model.variants).toBeDefined()
       expect(model.variants!["high"]).toBeUndefined()
@@ -2474,9 +2930,15 @@ test("Google Vertex: retains baseURL for custom proxy", async () => {
 
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("GOOGLE_APPLICATION_CREDENTIALS", "test-creds")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "GOOGLE_APPLICATION_CREDENTIALS", "test-creds")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       expect(providers[ProviderID.make("vertex-proxy")]).toBeDefined()
       expect(providers[ProviderID.make("vertex-proxy")].options.baseURL).toBe("https://my-proxy.com/v1")
     },
@@ -2517,9 +2979,15 @@ test("Google Vertex: supports OpenAI compatible models", async () => {
 
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("GOOGLE_APPLICATION_CREDENTIALS", "test-creds")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "GOOGLE_APPLICATION_CREDENTIALS", "test-creds")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       const model = providers[ProviderID.make("vertex-openai")].models["gpt-4"]
 
       expect(model).toBeDefined()
@@ -2541,11 +3009,19 @@ test("cloudflare-ai-gateway loads with env variables", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("CLOUDFLARE_ACCOUNT_ID", "test-account")
       set("CLOUDFLARE_GATEWAY_ID", "test-gateway")
       set("CLOUDFLARE_API_TOKEN", "test-token")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "CLOUDFLARE_ACCOUNT_ID", "test-account")
+      await set(ctx, "CLOUDFLARE_GATEWAY_ID", "test-gateway")
+      await set(ctx, "CLOUDFLARE_API_TOKEN", "test-token")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       expect(providers[ProviderID.make("cloudflare-ai-gateway")]).toBeDefined()
     },
   })
@@ -2571,11 +3047,19 @@ test("cloudflare-ai-gateway forwards config metadata options", async () => {
   })
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("CLOUDFLARE_ACCOUNT_ID", "test-account")
       set("CLOUDFLARE_GATEWAY_ID", "test-gateway")
       set("CLOUDFLARE_API_TOKEN", "test-token")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "CLOUDFLARE_ACCOUNT_ID", "test-account")
+      await set(ctx, "CLOUDFLARE_GATEWAY_ID", "test-gateway")
+      await set(ctx, "CLOUDFLARE_API_TOKEN", "test-token")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       expect(providers[ProviderID.make("cloudflare-ai-gateway")]).toBeDefined()
       expect(providers[ProviderID.make("cloudflare-ai-gateway")].options.metadata).toEqual({
         invoked_by: "test",
@@ -2650,8 +3134,10 @@ test("plugin config providers persist after instance dispose", async () => {
 test("plugin config enabled and disabled providers are honored", async () => {
   await using tmp = await tmpdir({
     init: async (dir) => {
-      const root = path.join(dir, ".opencode", "plugin")
+      const configDir = path.join(dir, ".opencode")
+      const root = path.join(configDir, "plugin")
       await mkdir(root, { recursive: true })
+      await markPluginDependenciesReady(configDir)
       await Bun.write(
         path.join(root, "provider-filter.ts"),
         [
@@ -2672,10 +3158,17 @@ test("plugin config enabled and disabled providers are honored", async () => {
 
   await WithInstance.provide({
     directory: tmp.path,
+<<<<<<< HEAD
     fn: async () => {
       set("ANTHROPIC_API_KEY", "test-anthropic-key")
       set("OPENAI_API_KEY", "test-openai-key")
       const providers = await list()
+=======
+    fn: async (ctx) => {
+      await set(ctx, "ANTHROPIC_API_KEY", "test-anthropic-key")
+      await set(ctx, "OPENAI_API_KEY", "test-openai-key")
+      const providers = await list(ctx)
+>>>>>>> upstream/dev
       expect(providers[ProviderID.anthropic]).toBeDefined()
       expect(providers[ProviderID.openai]).toBeUndefined()
     },
