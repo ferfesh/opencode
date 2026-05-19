@@ -4,35 +4,33 @@ import { tool, type ModelMessage } from "ai"
 import { Cause, Effect, Exit, Stream } from "effect"
 import z from "zod"
 import { makeRuntime } from "../../src/effect/run-service"
-import { InstanceRef } from "../../src/effect/instance-ref"
 import { LLM } from "../../src/session/llm"
-import type { InstanceContext } from "../../src/project/instance-context"
+import { Instance } from "../../src/project/instance"
+import { WithInstance } from "../../src/project/with-instance"
 import { Provider } from "@/provider/provider"
 import { ProviderTransform } from "@/provider/transform"
 import { ModelsDev } from "@opencode-ai/core/models"
 import { ProviderID, ModelID } from "../../src/provider/schema"
 import { Filesystem } from "@/util/filesystem"
-import { tmpdir, withTestInstance } from "../fixture/fixture"
+import { tmpdir } from "../fixture/fixture"
 import type { Agent } from "../../src/agent/agent"
 import { MessageV2 } from "../../src/session/message-v2"
 import { SessionID, MessageID } from "../../src/session/schema"
 import { AppRuntime } from "../../src/effect/app-runtime"
 
-async function getModel(providerID: ProviderID, modelID: ModelID, ctx: InstanceContext) {
-  const effect = Effect.gen(function* () {
-    const provider = yield* Provider.Service
-    return yield* provider.getModel(providerID, modelID)
-  })
-  return AppRuntime.runPromise(effect.pipe(Effect.provideService(InstanceRef, ctx)))
+async function getModel(providerID: ProviderID, modelID: ModelID) {
+  return AppRuntime.runPromise(
+    Effect.gen(function* () {
+      const provider = yield* Provider.Service
+      return yield* provider.getModel(providerID, modelID)
+    }),
+  )
 }
 
 const llm = makeRuntime(LLM.Service, LLM.defaultLayer)
 
-async function drain(input: LLM.StreamInput, ctx: InstanceContext) {
-  return llm.runPromise((svc) => {
-    const effect = svc.stream(input).pipe(Stream.runDrain)
-    return effect.pipe(Effect.provideService(InstanceRef, ctx))
-  })
+async function drain(input: LLM.StreamInput) {
+  return llm.runPromise((svc) => svc.stream(input).pipe(Stream.runDrain))
 }
 
 describe("session.llm.hasToolCalls", () => {
@@ -360,10 +358,10 @@ describe("session.llm.stream", () => {
       },
     })
 
-    await withTestInstance({
+    await WithInstance.provide({
       directory: tmp.path,
-      fn: async (ctx) => {
-        const resolved = await getModel(ProviderID.make(providerID), ModelID.make(model.id), ctx)
+      fn: async () => {
+        const resolved = await getModel(ProviderID.make(providerID), ModelID.make(model.id))
         const sessionID = SessionID.make("session-test-1")
         const agent = {
           name: "test",
@@ -383,18 +381,15 @@ describe("session.llm.stream", () => {
           model: { providerID: ProviderID.make(providerID), modelID: resolved.id, variant: "high" },
         } satisfies MessageV2.User
 
-        await drain(
-          {
-            user,
-            sessionID,
-            model: resolved,
-            agent,
-            system: ["You are a helpful assistant."],
-            messages: [{ role: "user", content: "Hello" }],
-            tools: {},
-          },
-          ctx,
-        )
+        await drain({
+          user,
+          sessionID,
+          model: resolved,
+          agent,
+          system: ["You are a helpful assistant."],
+          messages: [{ role: "user", content: "Hello" }],
+          tools: {},
+        })
 
         const capture = await request
         const body = capture.body
@@ -450,10 +445,10 @@ describe("session.llm.stream", () => {
       },
     })
 
-    await withTestInstance({
+    await WithInstance.provide({
       directory: tmp.path,
-      fn: async (ctx) => {
-        const resolved = await getModel(ProviderID.make(providerID), ModelID.make(model.id), ctx)
+      fn: async () => {
+        const resolved = await getModel(ProviderID.make(providerID), ModelID.make(model.id))
         const sessionID = SessionID.make("session-test-service-abort")
         const agent = {
           name: "test",
@@ -483,7 +478,7 @@ describe("session.llm.stream", () => {
                 messages: [{ role: "user", content: "Hello" }],
                 tools: {},
               })
-              .pipe(Stream.runDrain, Effect.provideService(InstanceRef, ctx)),
+              .pipe(Stream.runDrain),
           { signal: ctrl.signal },
         )
 
@@ -540,10 +535,10 @@ describe("session.llm.stream", () => {
       },
     })
 
-    await withTestInstance({
+    await WithInstance.provide({
       directory: tmp.path,
-      fn: async (ctx) => {
-        const resolved = await getModel(ProviderID.make(providerID), ModelID.make(model.id), ctx)
+      fn: async () => {
+        const resolved = await getModel(ProviderID.make(providerID), ModelID.make(model.id))
         const sessionID = SessionID.make("session-test-tools")
         const agent = {
           name: "test",
@@ -562,25 +557,22 @@ describe("session.llm.stream", () => {
           tools: { question: true },
         } satisfies MessageV2.User
 
-        await drain(
-          {
-            user,
-            sessionID,
-            model: resolved,
-            agent,
-            permission: [{ permission: "question", pattern: "*", action: "allow" }],
-            system: ["You are a helpful assistant."],
-            messages: [{ role: "user", content: "Hello" }],
-            tools: {
-              question: tool({
-                description: "Ask a question",
-                inputSchema: z.object({}),
-                execute: async () => ({ output: "" }),
-              }),
-            },
+        await drain({
+          user,
+          sessionID,
+          model: resolved,
+          agent,
+          permission: [{ permission: "question", pattern: "*", action: "allow" }],
+          system: ["You are a helpful assistant."],
+          messages: [{ role: "user", content: "Hello" }],
+          tools: {
+            question: tool({
+              description: "Ask a question",
+              inputSchema: z.object({}),
+              execute: async () => ({ output: "" }),
+            }),
           },
-          ctx,
-        )
+        })
 
         const capture = await request
         const tools = capture.body.tools as Array<{ function?: { name?: string } }> | undefined
@@ -657,10 +649,10 @@ describe("session.llm.stream", () => {
       },
     })
 
-    await withTestInstance({
+    await WithInstance.provide({
       directory: tmp.path,
-      fn: async (ctx) => {
-        const resolved = await getModel(ProviderID.openai, ModelID.make(model.id), ctx)
+      fn: async () => {
+        const resolved = await getModel(ProviderID.openai, ModelID.make(model.id))
         const sessionID = SessionID.make("session-test-2")
         const agent = {
           name: "test",
@@ -679,18 +671,15 @@ describe("session.llm.stream", () => {
           model: { providerID: ProviderID.make("openai"), modelID: resolved.id, variant: "high" },
         } satisfies MessageV2.User
 
-        await drain(
-          {
-            user,
-            sessionID,
-            model: resolved,
-            agent,
-            system: ["You are a helpful assistant."],
-            messages: [{ role: "user", content: "Hello" }],
-            tools: {},
-          },
-          ctx,
-        )
+        await drain({
+          user,
+          sessionID,
+          model: resolved,
+          agent,
+          system: ["You are a helpful assistant."],
+          messages: [{ role: "user", content: "Hello" }],
+          tools: {},
+        })
 
         const capture = await request
         const body = capture.body
@@ -776,10 +765,10 @@ describe("session.llm.stream", () => {
       },
     })
 
-    await withTestInstance({
+    await WithInstance.provide({
       directory: tmp.path,
-      fn: async (ctx) => {
-        const resolved = await getModel(ProviderID.openai, ModelID.make(model.id), ctx)
+      fn: async () => {
+        const resolved = await getModel(ProviderID.openai, ModelID.make(model.id))
         const sessionID = SessionID.make("session-test-data-url")
         const agent = {
           name: "test",
@@ -797,31 +786,28 @@ describe("session.llm.stream", () => {
           model: { providerID: ProviderID.make("openai"), modelID: resolved.id },
         } satisfies MessageV2.User
 
-        await drain(
-          {
-            user,
-            sessionID,
-            model: resolved,
-            agent,
-            system: ["You are a helpful assistant."],
-            messages: [
-              {
-                role: "user",
-                content: [
-                  { type: "text", text: "Describe this image" },
-                  {
-                    type: "file",
-                    mediaType: "image/png",
-                    filename: "large-image.png",
-                    data: image,
-                  },
-                ],
-              },
-            ] as ModelMessage[],
-            tools: {},
-          },
-          ctx,
-        )
+        await drain({
+          user,
+          sessionID,
+          model: resolved,
+          agent,
+          system: ["You are a helpful assistant."],
+          messages: [
+            {
+              role: "user",
+              content: [
+                { type: "text", text: "Describe this image" },
+                {
+                  type: "file",
+                  mediaType: "image/png",
+                  filename: "large-image.png",
+                  data: image,
+                },
+              ],
+            },
+          ] as ModelMessage[],
+          tools: {},
+        })
 
         const capture = await request
         expect(capture.url.pathname.endsWith("/responses")).toBe(true)
@@ -898,10 +884,10 @@ describe("session.llm.stream", () => {
       },
     })
 
-    await withTestInstance({
+    await WithInstance.provide({
       directory: tmp.path,
-      fn: async (ctx) => {
-        const resolved = await getModel(ProviderID.make(providerID), ModelID.make(model.id), ctx)
+      fn: async () => {
+        const resolved = await getModel(ProviderID.make(providerID), ModelID.make(model.id))
         const sessionID = SessionID.make("session-test-3")
         const agent = {
           name: "test",
@@ -921,18 +907,15 @@ describe("session.llm.stream", () => {
           model: { providerID: ProviderID.make("minimax"), modelID: ModelID.make("MiniMax-M2.5") },
         } satisfies MessageV2.User
 
-        await drain(
-          {
-            user,
-            sessionID,
-            model: resolved,
-            agent,
-            system: ["You are a helpful assistant."],
-            messages: [{ role: "user", content: "Hello" }],
-            tools: {},
-          },
-          ctx,
-        )
+        await drain({
+          user,
+          sessionID,
+          model: resolved,
+          agent,
+          system: ["You are a helpful assistant."],
+          messages: [{ role: "user", content: "Hello" }],
+          tools: {},
+        })
 
         const capture = await request
         const body = capture.body
@@ -1019,10 +1002,10 @@ describe("session.llm.stream", () => {
       },
     })
 
-    await withTestInstance({
+    await WithInstance.provide({
       directory: tmp.path,
-      fn: async (ctx) => {
-        const resolved = await getModel(ProviderID.make("anthropic"), ModelID.make(model.id), ctx)
+      fn: async () => {
+        const resolved = await getModel(ProviderID.make("anthropic"), ModelID.make(model.id))
         const sessionID = SessionID.make("session-test-anthropic-tools")
         const agent = {
           name: "test",
@@ -1127,34 +1110,31 @@ describe("session.llm.stream", () => {
           },
         ] as any[]
 
-        await drain(
-          {
-            user,
-            sessionID,
-            model: resolved,
-            agent,
-            system: [],
-            messages: await MessageV2.toModelMessages(input as any, resolved),
-            tools: {
-              read: tool({
-                description: "Stub read tool",
-                inputSchema: z.object({
-                  filePath: z.string(),
-                }),
-                execute: async () => ({ output: "stub" }),
+        await drain({
+          user,
+          sessionID,
+          model: resolved,
+          agent,
+          system: [],
+          messages: await MessageV2.toModelMessages(input as any, resolved),
+          tools: {
+            read: tool({
+              description: "Stub read tool",
+              inputSchema: z.object({
+                filePath: z.string(),
               }),
-              glob: tool({
-                description: "Stub glob tool",
-                inputSchema: z.object({
-                  pattern: z.string(),
-                  path: z.string().optional(),
-                }),
-                execute: async () => ({ output: "stub" }),
+              execute: async () => ({ output: "stub" }),
+            }),
+            glob: tool({
+              description: "Stub glob tool",
+              inputSchema: z.object({
+                pattern: z.string(),
+                path: z.string().optional(),
               }),
-            },
+              execute: async () => ({ output: "stub" }),
+            }),
           },
-          ctx,
-        )
+        })
 
         const capture = await request
         const body = capture.body
@@ -1263,10 +1243,10 @@ describe("session.llm.stream", () => {
       },
     })
 
-    await withTestInstance({
+    await WithInstance.provide({
       directory: tmp.path,
-      fn: async (ctx) => {
-        const resolved = await getModel(ProviderID.make(providerID), ModelID.make(model.id), ctx)
+      fn: async () => {
+        const resolved = await getModel(ProviderID.make(providerID), ModelID.make(model.id))
         const sessionID = SessionID.make("session-test-4")
         const agent = {
           name: "test",
@@ -1286,18 +1266,15 @@ describe("session.llm.stream", () => {
           model: { providerID: ProviderID.make(providerID), modelID: resolved.id },
         } satisfies MessageV2.User
 
-        await drain(
-          {
-            user,
-            sessionID,
-            model: resolved,
-            agent,
-            system: ["You are a helpful assistant."],
-            messages: [{ role: "user", content: "Hello" }],
-            tools: {},
-          },
-          ctx,
-        )
+        await drain({
+          user,
+          sessionID,
+          model: resolved,
+          agent,
+          system: ["You are a helpful assistant."],
+          messages: [{ role: "user", content: "Hello" }],
+          tools: {},
+        })
 
         const capture = await request
         const body = capture.body

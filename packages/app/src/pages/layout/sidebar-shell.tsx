@@ -65,37 +65,37 @@ export const SidebarContent = (props: {
             <DragDropSensors />
             <ConstrainDragXAxis />
             <div class="h-full w-full flex flex-col items-center gap-3 px-3 py-3 overflow-y-auto no-scrollbar">
-              <SortableProvider ids={props.projects().map((p) => p.worktree)}>
-                <For each={props.projects()}>{(project) => props.renderProject(project)}</For>
-              </SortableProvider>
-              <Tooltip placement={placement()} value={props.allSessionsLabel()}>
-                <IconButton
-                  icon="bubble-5"
-                  variant="ghost"
-                  size="large"
-                  onClick={props.onOpenAllSessions}
-                  aria-label={props.allSessionsLabel()}
-                />
-              </Tooltip>
-              <Tooltip
-                placement={placement()}
-                value={
-                  <div class="flex items-center gap-2">
-                    <span>{props.openProjectLabel}</span>
-                    <Show when={!props.mobile && !!props.openProjectKeybind()}>
-                      <span class="text-icon-base text-12-medium">{props.openProjectKeybind()}</span>
-                    </Show>
-                  </div>
-                }
-              >
-                <IconButton
-                  icon="plus"
-                  variant="ghost"
-                  size="large"
-                  onClick={props.onOpenProject}
-                  aria-label={typeof props.openProjectLabel === "string" ? props.openProjectLabel : undefined}
-                />
-              </Tooltip>
+               <SortableProvider ids={props.projects().map((p) => p.worktree)}>
+                 <For each={props.projects()}>{(project) => props.renderProject(project)}</For>
+               </SortableProvider>
+               <Tooltip placement={placement()} value={props.allSessionsLabel()}>
+                 <IconButton
+                   icon="bubble-5"
+                   variant="ghost"
+                   size="large"
+                   onClick={props.onOpenAllSessions}
+                   aria-label={props.allSessionsLabel()}
+                 />
+               </Tooltip>
+               <Tooltip
+                 placement={placement()}
+                 value={
+                   <div class="flex items-center gap-2">
+                     <span>{props.openProjectLabel}</span>
+                     <Show when={!props.mobile && !!props.openProjectKeybind()}>
+                       <span class="text-icon-base text-12-medium">{props.openProjectKeybind()}</span>
+                     </Show>
+                   </div>
+                 }
+               >
+                 <IconButton
+                   icon="plus"
+                   variant="ghost"
+                   size="large"
+                   onClick={props.onOpenProject}
+                   aria-label={typeof props.openProjectLabel === "string" ? props.openProjectLabel : undefined}
+                 />
+               </Tooltip>
             </div>
             <DragOverlay>{props.renderProjectOverlay()}</DragOverlay>
           </DragDropProvider>

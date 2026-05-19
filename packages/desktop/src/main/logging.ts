@@ -1,6 +1,6 @@
 import { MainLogger } from "electron-log"
 import log from "electron-log/main.js"
-import { readFileSync, readdirSync, statSync, unlinkSync } from "node:fs"
+import { readFileSync, readdirSync, statSync, unlinkSync, existsSync, mkdirSync } from "node:fs"
 import { dirname, join } from "node:path"
 
 const MAX_LOG_AGE_DAYS = 7
@@ -10,6 +10,13 @@ let logger: MainLogger
 export const getLogger = () => logger
 
 export function initLogging() {
+  // Save logs in a 'logs' folder relative to the executable path for portability
+  const logDir = join(process.cwd(), "logs")
+  if (!existsSync(logDir)) mkdirSync(logDir, { recursive: true })
+
+  log.transports.file.resolvePath = () => join(logDir, "main.log")
+  log.transports.file.level = "debug"
+  log.transports.console.level = "debug"
   log.transports.file.maxSize = 5 * 1024 * 1024
   initConsoleTransport()
   cleanup()

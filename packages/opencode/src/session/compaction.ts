@@ -228,12 +228,7 @@ export const layer = Layer.effect(
       tokens: MessageV2.Assistant["tokens"]
       model: Provider.Model
     }) {
-      return overflow({
-        cfg: yield* config.get(),
-        tokens: input.tokens,
-        model: input.model,
-        outputTokenMax: flags.outputTokenMax,
-      })
+      return overflow({ cfg: yield* config.get(), tokens: input.tokens, model: input.model })
     })
 
     const estimate = Effect.fn("SessionCompaction.estimate")(function* (input: {

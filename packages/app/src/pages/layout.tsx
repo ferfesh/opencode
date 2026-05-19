@@ -2109,6 +2109,7 @@ export default function Layout(props: ParentProps) {
   }
 
   const SidebarPanel = (panelProps: {
+
     project: Accessor<LocalProject | undefined>
     mobile?: boolean
     merged?: boolean
