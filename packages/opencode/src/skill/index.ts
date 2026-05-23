@@ -16,6 +16,8 @@ import { Glob } from "@opencode-ai/core/util/glob"
 import * as Log from "@opencode-ai/core/util/log"
 import { Discovery } from "./discovery"
 import CUSTOMIZE_OPENCODE_SKILL_BODY from "./prompt/customize-opencode.md" with { type: "text" }
+import SURGICAL_EDITING_SKILL_BODY from "./prompt/surgical-editing.md" with { type: "text" }
+import PROJECT_INIT_SKILL_BODY from "./prompt/project-init.md" with { type: "text" }
 import { isRecord } from "@/util/record"
 
 const log = Log.create({ service: "skill" })
@@ -33,6 +35,14 @@ const SKILL_PATTERN = "**/SKILL.md"
 const CUSTOMIZE_OPENCODE_SKILL_NAME = "customize-opencode"
 const CUSTOMIZE_OPENCODE_SKILL_DESCRIPTION =
   "Use ONLY when the user is editing or creating opencode's own configuration: opencode.json, opencode.jsonc, files under .opencode/, or files under ~/.config/opencode/. Also use when creating or fixing opencode agents, subagents, skills, plugins, MCP servers, or permission rules. Do not use for the user's own application code, or for any project that is not configuring opencode itself."
+
+const SURGICAL_EDITING_SKILL_NAME = "surgical-editing"
+const SURGICAL_EDITING_SKILL_DESCRIPTION =
+  "Surgical Editing Protocol - Read-only chat mode with strict edit permission control. / بروتوكول التعديل الجراحي - وضع محادثة للقراءة فقط مع تحكم صارم بصلاحيات التعديل"
+
+const PROJECT_INIT_SKILL_NAME = "project-init"
+const PROJECT_INIT_SKILL_DESCRIPTION =
+  "Project Init Protocol - Structured project bootstrapping with mandatory planning. / بروتوكول تهيئة المشاريع - تخطيط منظم للمشاريع الجديدة"
 
 export const Info = Schema.Struct({
   name: Schema.String,
@@ -275,6 +285,18 @@ export const layer = Layer.effect(
           description: CUSTOMIZE_OPENCODE_SKILL_DESCRIPTION,
           location: "<built-in>",
           content: CUSTOMIZE_OPENCODE_SKILL_BODY,
+        }
+        s.skills[SURGICAL_EDITING_SKILL_NAME] = {
+          name: SURGICAL_EDITING_SKILL_NAME,
+          description: SURGICAL_EDITING_SKILL_DESCRIPTION,
+          location: "<built-in>",
+          content: SURGICAL_EDITING_SKILL_BODY,
+        }
+        s.skills[PROJECT_INIT_SKILL_NAME] = {
+          name: PROJECT_INIT_SKILL_NAME,
+          description: PROJECT_INIT_SKILL_DESCRIPTION,
+          location: "<built-in>",
+          content: PROJECT_INIT_SKILL_BODY,
         }
         yield* loadSkills(s, yield* InstanceState.get(discovered), bus)
         return s
