@@ -17,8 +17,6 @@ const experimentalTyIt = testEffect(
     CrossSpawnSpawner.defaultLayer,
   ),
 )
-<<<<<<< HEAD
-=======
 const fakeServerPath = path.join(__dirname, "../fixture/lsp/fake-lsp-server.js")
 const disabledDownloadIt = testEffect(
   Layer.mergeAll(
@@ -26,7 +24,6 @@ const disabledDownloadIt = testEffect(
     CrossSpawnSpawner.defaultLayer,
   ),
 )
->>>>>>> upstream/dev
 
 describe("lsp.spawn", () => {
   it.live("does not spawn builtin LSP for files outside instance", () =>

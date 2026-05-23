@@ -569,6 +569,30 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
     }),
   ]
 
+  const protocolCmds = () => [
+    agentCommand({
+      id: "agent.chat",
+      title: "Chat Mode",
+      description: "Switch to read-only chat mode (Surgical Editing Protocol)",
+      slash: "chat",
+      onSelect: () => local.agent.set("chat"),
+    }),
+    agentCommand({
+      id: "agent.edit",
+      title: "Edit Mode",
+      description: "Switch to edit mode to make code changes",
+      slash: "edit",
+      onSelect: () => local.agent.set("build"),
+    }),
+    agentCommand({
+      id: "agent.init",
+      title: "Initialize Project",
+      description: "Plan and bootstrap a new project with structured protocols",
+      slash: "init",
+      onSelect: () => local.agent.set("init"),
+    }),
+  ]
+
   const updatesCmds = () => [
     sessionCommand({
       id: "session.list_updates",
@@ -602,6 +626,7 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
     ...modelCmds(),
     ...mcpCmds(),
     ...agentCmds(),
+    ...protocolCmds(),
     ...permissionsCmds(),
     ...updatesCmds(),
   ])

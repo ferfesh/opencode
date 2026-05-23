@@ -1,0 +1,13 @@
+Use this tool when you are in the chat agent and ready to start making code changes.
+
+The chat agent is a read-only mode and cannot edit files. Call this tool when:
+- The user has asked you to make code changes
+- You have clarified what needs to be modified
+- You are ready to switch to the build agent to implement changes
+
+This tool will ask the user if they want to switch to the build agent to start editing.
+
+Do NOT call this tool:
+- If the user is only asking questions or having a discussion
+- If you are still clarifying requirements
+- If the user has not explicitly asked for code changes

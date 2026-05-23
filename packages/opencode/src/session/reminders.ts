@@ -34,7 +34,18 @@ export const apply = Effect.fn("SessionReminders.apply")(function* (input: {
       })
     }
     const wasPlan = input.messages.some((msg) => msg.info.role === "assistant" && msg.info.agent === "plan")
+    const wasChat = input.messages.some((msg) => msg.info.role === "assistant" && msg.info.agent === "chat")
     if (wasPlan && input.agent.name === "build") {
+      userMessage.parts.push({
+        id: PartID.ascending(),
+        messageID: userMessage.info.id,
+        sessionID: userMessage.info.sessionID,
+        type: "text",
+        text: BUILD_SWITCH,
+        synthetic: true,
+      })
+    }
+    if (wasChat && input.agent.name === "build") {
       userMessage.parts.push({
         id: PartID.ascending(),
         messageID: userMessage.info.id,

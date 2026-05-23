@@ -16,7 +16,6 @@ import { EventV2 } from "@opencode-ai/core/event"
 import { serviceUse } from "@/effect/service-use"
 import { InstanceState } from "@/effect/instance-state"
 import { RuntimeFlags } from "@/effect/runtime-flags"
-import { EffectBridge } from "@/effect/bridge"
 
 // Keep `Event["data"]` mutable because projectors mutate the persisted shape
 // when writing to the database. Bus payloads (`Properties`) stay readonly —
@@ -368,40 +367,6 @@ function process<Def extends Definition>(
         void result.then(publish)
       } else {
         publish(result)
-      }
-    })
-=======
-      if (!options.publish) return
-      const result = convertEvent(def.type, event.data)
-      // The bridge was built inside the caller's fiber so it already carries
-      // InstanceRef/WorkspaceRef and the full Effect context. Both the bus
-      // publish and the GlobalBus emit run inside the forked Effect so they
-      // share the same instance/workspace lookup.
-      const publish = (data: unknown) =>
-        options.bridge.fork(
-          Effect.gen(function* () {
-            yield* options.bus.publish(def, data as Properties<Def>, { id: event.id })
-            const instance = yield* InstanceState.context
-            const workspace = yield* InstanceState.workspaceID
-            GlobalBus.emit("event", {
-              directory: instance.directory,
-              project: instance.project.id,
-              workspace,
-              payload: {
-                type: "sync",
-                syncEvent: {
-                  type: versionedType(def.type, def.version),
-                  ...event,
-                },
-              },
-            })
-          }),
-        )
-      if (result instanceof Promise) {
-        void result.then(publish)
-      } else {
-        publish(result)
->>>>>>> upstream/dev
       }
     })
   })

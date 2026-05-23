@@ -13,6 +13,8 @@ import PROMPT_EXPLORE from "./prompt/explore.txt"
 import PROMPT_SCOUT from "./prompt/scout.txt"
 import PROMPT_SUMMARY from "./prompt/summary.txt"
 import PROMPT_TITLE from "./prompt/title.txt"
+import PROMPT_CHAT from "./prompt/chat.txt"
+import PROMPT_INIT from "./prompt/init.txt"
 import { Permission } from "@/permission"
 import { mergeDeep, pipe, sortBy, values } from "remeda"
 import { Global } from "@opencode-ai/core/global"
@@ -141,6 +143,45 @@ export const layer = Layer.effect(
             ),
             mode: "primary",
             native: true,
+          },
+          chat: {
+            name: "chat",
+            description: "Read-only discussion mode. Disallows all edit tools. Use edit_enter to switch to build.",
+            options: {},
+            permission: Permission.merge(
+              defaults,
+              Permission.fromConfig({
+                question: "allow",
+                edit_enter: "allow",
+                edit: {
+                  "*": "deny",
+                },
+              }),
+              user,
+            ),
+            mode: "primary",
+            native: true,
+            prompt: PROMPT_CHAT,
+          },
+          init: {
+            name: "init",
+            description: "Project initialization mode. Plans and bootstraps new projects with structured protocols.",
+            options: {},
+            permission: Permission.merge(
+              defaults,
+              Permission.fromConfig({
+                question: "allow",
+                plan_exit: "allow",
+                edit: {
+                  "*": "deny",
+                  [path.join(".opencode", "plans", "*.md")]: "allow",
+                },
+              }),
+              user,
+            ),
+            mode: "primary",
+            native: true,
+            prompt: PROMPT_INIT,
           },
           plan: {
             name: "plan",
