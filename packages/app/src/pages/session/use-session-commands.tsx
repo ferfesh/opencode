@@ -569,6 +569,28 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
     }),
   ]
 
+  const updatesCmds = () => [
+    sessionCommand({
+      id: "session.list_updates",
+      title: "List My Updates",
+      description: "Show custom modifications tracking list",
+      slash: "list_MyUpdates",
+      onSelect: () => {
+        showToast({
+          title: "My Updates",
+          description: [
+            "1. All Sessions View",
+            "2. DB Sync / appId",
+            "3. Session Archive",
+          ].join("\n"),
+          persistent: true,
+          variant: "default",
+          actions: [{ label: "OK", onClick: "dismiss" }],
+        })
+      },
+    }),
+  ]
+
   command.register("session", () => [
     ...sessionCmds(),
     ...shareCmds(),
@@ -581,5 +603,6 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
     ...mcpCmds(),
     ...agentCmds(),
     ...permissionsCmds(),
+    ...updatesCmds(),
   ])
 }
