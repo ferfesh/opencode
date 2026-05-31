@@ -85,9 +85,9 @@ function getConfig() {
     case "dev": {
       return {
         ...base,
-        appId: "ai.opencode.desktop.dev",
-        productName: "OpenCode Dev",
-        rpm: { packageName: "opencode-dev" },
+        appId: "ai.opencode.desktop.fork",
+        productName: "OpenCode Fork",
+        rpm: { packageName: "opencode-fork" },
       }
     }
     case "beta": {

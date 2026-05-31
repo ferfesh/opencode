@@ -40,12 +40,12 @@ import { checkUpdate, checkForUpdates, installUpdate, setupAutoUpdater } from ".
 import { Deferred, Effect, Fiber } from "effect"
 
 const APP_NAMES: Record<string, string> = {
-  dev: "OpenCode Dev",
+  dev: "OpenCode Fork",
   beta: "OpenCode Beta",
   prod: "OpenCode",
 }
 const APP_IDS: Record<string, string> = {
-  dev: "ai.opencode.desktop",
+  dev: "ai.opencode.desktop.fork",
   beta: "ai.opencode.desktop",
   prod: "ai.opencode.desktop",
 }

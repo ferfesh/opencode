@@ -167,6 +167,7 @@ export default function Layout(props: ParentProps) {
     peek: undefined as string | undefined,
     peeked: false,
     allSessionsOpened: false,
+    showArchived: false,
   })
 
   const [update, setUpdate] = createStore({
@@ -640,10 +641,40 @@ export default function Layout(props: ParentProps) {
     }
   })
 
+  // Auto-open projects imported from official DB into sidebar
+  createEffect(() => {
+    if (!pageReady()) return
+    if (!layoutReady()) return
+    if (!server.isLocal()) return
+    const openProjects = new Set(layout.projects.list().map((p) => p.worktree))
+    void globalSDK.client.project.list().then((dbProjects) => {
+      for (const project of dbProjects) {
+        if (!openProjects.has(project.worktree)) {
+          layout.projects.open(project.worktree)
+          openProjects.add(project.worktree)
+        }
+      }
+    })
+  })
+
+  const globalSessionsQuery = useQuery(() => ({
+    queryKey: ["global-sessions", "all"],
+    queryFn: () =>
+      globalSDK.client.experimental.session.list({ limit: 200 }).then((r) => r.data ?? []),
+    enabled: state.allSessionsOpened,
+  }))
+
+  const archivedSessionsQuery = useQuery(() => ({
+    queryKey: ["global-sessions", "archived"],
+    queryFn: () =>
+      globalSDK.client.experimental.session.list({ limit: 200, archived: true }).then((r) => r.data ?? []),
+    enabled: state.allSessionsOpened && state.showArchived,
+  }))
+
   const currentSessions = createMemo(() => {
     const now = Date.now()
     const dirs = visibleSessionDirs()
-    if (dirs.length === 0) return [] as Session[]
+    const globalSessions = state.allSessionsOpened ? (globalSessionsQuery.data ?? []) : []
 
     const result: Session[] = []
     for (const dir of dirs) {
@@ -653,6 +684,15 @@ export default function Layout(props: ParentProps) {
         : sortedRootSessions(dirStore, now)
       result.push(...dirSessions)
     }
+
+    if (state.allSessionsOpened) {
+      const seen = new Set(result.map((s) => s.id))
+      const archived = state.showArchived ? (archivedSessionsQuery.data ?? []).filter((s) => !seen.has(s.id)) : []
+      const allSessions = [...globalSessions.filter((s) => !seen.has(s.id)), ...archived, ...result]
+      allSessions.sort((a, b) => (a.time.updated < b.time.updated ? 1 : a.time.updated > b.time.updated ? -1 : 0))
+      return allSessions
+    }
+
     return result
   })
 
@@ -1005,6 +1045,17 @@ export default function Layout(props: ParentProps) {
         navigate(`/${params.dir}/session`)
       }
     }
+  }
+
+  async function restoreSession(session: Session) {
+    await globalSDK.client.session.update({
+      directory: session.directory,
+      sessionID: session.id,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      time: { archived: null as any },
+    })
+    globalSessionsQuery.refetch()
+    archivedSessionsQuery.refetch()
   }
 
   command.register("layout", () => {
@@ -2049,6 +2100,7 @@ export default function Layout(props: ParentProps) {
   }) => {
     const merged = createMemo(() => panelProps.mobile || (panelProps.merged ?? layout.sidebar.opened()))
     const hover = createMemo(() => !panelProps.mobile && panelProps.merged === false && !layout.sidebar.opened())
+    const sessions = currentSessions()
 
     return (
       <div
@@ -2072,6 +2124,14 @@ export default function Layout(props: ParentProps) {
                 {language.t("sidebar.allSessions.title")}
               </span>
             </div>
+            <IconButton
+              icon="folder-clock"
+              variant="ghost"
+              class="size-6 rounded-md"
+              title={state.showArchived ? "Hide archived" : "Show archived"}
+              aria-label={state.showArchived ? "Hide archived" : "Show archived"}
+              onClick={() => setState("showArchived", (v) => !v)}
+            />
           </div>
         </div>
 
@@ -2082,11 +2142,11 @@ export default function Layout(props: ParentProps) {
             }}
             class="size-full flex flex-col py-2 gap-4 overflow-y-auto no-scrollbar [overflow-anchor:none]"
           >
-            <For each={currentSessions()}>
+            <For each={sessions}>
               {(session) => (
                 <SessionItem
                   session={session}
-                  list={currentSessions()}
+                  list={sessions}
                   navList={currentSessions}
                   slug={base64Encode(session.directory)}
                   mobile={panelProps.mobile}
@@ -2094,6 +2154,7 @@ export default function Layout(props: ParentProps) {
                   clearHoverProjectSoon={clearHoverProjectSoon}
                   prefetchSession={prefetchSession}
                   archiveSession={archiveSession}
+                  restoreSession={session.time?.archived ? restoreSession : undefined}
                 />
               )}
             </For>
