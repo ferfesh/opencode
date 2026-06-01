@@ -567,6 +567,46 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
     }),
   ]
 
+  const protocolCmds = () => [
+    agentCommand({
+      id: "agent.chat",
+      title: "Chat Mode",
+      description: "Switch to read-only chat mode (Surgical Editing Protocol)",
+      slash: "chat",
+      onSelect: () => local.agent.set("chat"),
+    }),
+    agentCommand({
+      id: "agent.edit",
+      title: "Edit Mode",
+      description: "Switch to edit mode to make code changes",
+      slash: "edit",
+      onSelect: () => local.agent.set("build"),
+    }),
+  ]
+  ]
+
+  const updatesCmds = () => [
+    sessionCommand({
+      id: "session.list_updates",
+      title: "List My Updates",
+      description: "Show custom modifications tracking list",
+      slash: "list_MyUpdates",
+      onSelect: () => {
+        showToast({
+          title: "My Updates",
+          description: [
+            "1. All Sessions View",
+            "2. DB Sync / appId",
+            "3. Session Archive",
+          ].join("\n"),
+          persistent: true,
+          variant: "default",
+          actions: [{ label: "OK", onClick: "dismiss" }],
+        })
+      },
+    }),
+  ]
+
   command.register("session", () => [
     ...sessionCmds(),
     ...shareCmds(),
@@ -578,6 +618,8 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
     ...modelCmds(),
     ...mcpCmds(),
     ...agentCmds(),
+    ...protocolCmds(),
     ...permissionsCmds(),
+    ...updatesCmds(),
   ])
 }
