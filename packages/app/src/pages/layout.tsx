@@ -72,6 +72,8 @@ import {
   errorMessage,
   latestRootSession,
   sortedRootSessions,
+  sortedAllRootSessions,
+  sortedAnySessions,
 } from "./layout/helpers"
 import {
   collectNewSessionDeepLinks,
@@ -87,7 +89,10 @@ import {
   type WorkspaceSidebarContext,
 } from "./layout/sidebar-workspace"
 import { ProjectDragOverlay, SortableProject, type ProjectSidebarContext } from "./layout/sidebar-project"
+import { SessionItem } from "./layout/sidebar-items"
 import { SidebarContent } from "./layout/sidebar-shell"
+
+const USE_NEW_DESIGN = false
 
 export default function Layout(props: ParentProps) {
   const [store, setStore, , ready] = persisted(
@@ -162,6 +167,8 @@ export default function Layout(props: ParentProps) {
     sizing: false,
     peek: undefined as string | undefined,
     peeked: false,
+    allSessionsOpened: false,
+    showArchived: false,
   })
 
   const [update, setUpdate] = createStore({
@@ -604,6 +611,9 @@ export default function Layout(props: ParentProps) {
   })
 
   const visibleSessionDirs = createMemo(() => {
+    if (state.allSessionsOpened) {
+      return layout.projects.list().flatMap((p) => [p.worktree, ...(p.sandboxes ?? [])])
+    }
     const project = currentProject()
     if (!project) return [] as string[]
     if (!workspaceSetting()) return [project.worktree]
@@ -632,17 +642,58 @@ export default function Layout(props: ParentProps) {
     }
   })
 
+  // Auto-open projects imported from official DB into sidebar
+  createEffect(() => {
+    if (!pageReady()) return
+    if (!layoutReady()) return
+    if (!server.isLocal()) return
+    const openProjects = new Set(layout.projects.list().map((p) => p.worktree))
+    void globalSDK.client.project.list().then((dbProjects) => {
+      for (const project of dbProjects) {
+        if (!openProjects.has(project.worktree)) {
+          layout.projects.open(project.worktree)
+          openProjects.add(project.worktree)
+        }
+      }
+    })
+  })
+
+  const globalSessionsQuery = useQuery(() => ({
+    queryKey: ["global-sessions", "all"],
+    queryFn: () =>
+      globalSDK.client.experimental.session.list({ limit: 200 }).then((r) => r.data ?? []),
+    enabled: state.allSessionsOpened,
+  }))
+
+  const archivedSessionsQuery = useQuery(() => ({
+    queryKey: ["global-sessions", "archived"],
+    queryFn: () =>
+      globalSDK.client.experimental.session.list({ limit: 200, archived: true }).then((r) => r.data ?? []),
+    enabled: state.allSessionsOpened && state.showArchived,
+  }))
+
   const currentSessions = createMemo(() => {
     const now = Date.now()
     const dirs = visibleSessionDirs()
-    if (dirs.length === 0) return [] as Session[]
+    const globalSessions = state.allSessionsOpened ? (globalSessionsQuery.data ?? []) : []
 
     const result: Session[] = []
     for (const dir of dirs) {
       const [dirStore] = serverSync.child(dir, { bootstrap: true })
-      const dirSessions = sortedRootSessions(dirStore, now)
+      const dirSessions = state.allSessionsOpened
+        ? sortedAnySessions(dirStore, now)
+        : sortedRootSessions(dirStore, now)
       result.push(...dirSessions)
     }
+
+    if (state.allSessionsOpened) {
+      const seen = new Set(result.map((s) => s.id))
+      const archived = state.showArchived ? (archivedSessionsQuery.data ?? []).filter((s) => !seen.has(s.id)) : []
+      const allSessions = [...globalSessions.filter((s) => !seen.has(s.id)), ...archived, ...result]
+      allSessions.sort((a, b) => (a.time.updated < b.time.updated ? 1 : a.time.updated > b.time.updated ? -1 : 0))
+      return allSessions
+    }
+
     return result
   })
 
@@ -995,6 +1046,17 @@ export default function Layout(props: ParentProps) {
         navigate(`/${params.dir}/session`)
       }
     }
+  }
+
+  async function restoreSession(session: Session) {
+    await globalSDK.client.session.update({
+      directory: session.directory,
+      sessionID: session.id,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      time: { archived: null as any },
+    })
+    globalSessionsQuery.refetch()
+    archivedSessionsQuery.refetch()
   }
 
   command.register("layout", () => {
@@ -2033,7 +2095,78 @@ export default function Layout(props: ParentProps) {
     },
   }
 
+  const AllSessionsPanel = (panelProps: {
+    mobile?: boolean
+    merged?: boolean
+  }) => {
+    const merged = createMemo(() => panelProps.mobile || (panelProps.merged ?? layout.sidebar.opened()))
+    const hover = createMemo(() => !panelProps.mobile && panelProps.merged === false && !layout.sidebar.opened())
+    const sessions = currentSessions()
+
+    return (
+      <div
+        classList={{
+          "flex flex-col min-h-0 min-w-0 box-border rounded-tl-[12px] px-3": true,
+          "border border-b-0 border-border-weak-base": !merged(),
+          "border-l border-t border-border-weaker-base": merged(),
+          "bg-background-base": merged() || hover(),
+          "bg-background-stronger": !merged() && !hover(),
+          "flex-1 min-w-0": panelProps.mobile,
+          "max-w-full overflow-hidden": panelProps.mobile,
+        }}
+        style={{
+          width: panelProps.mobile ? undefined : `${panel()}px`,
+        }}
+      >
+        <div class="shrink-0 pl-1 py-1">
+          <div class="flex items-start justify-between gap-2 py-2 pl-2 pr-0">
+            <div class="flex flex-col min-w-0">
+              <span class="text-14-medium text-text-strong truncate">
+                {language.t("sidebar.allSessions.title")}
+              </span>
+            </div>
+            <IconButton
+              icon="folder-clock"
+              variant="ghost"
+              class="size-6 rounded-md"
+              title={state.showArchived ? "Hide archived" : "Show archived"}
+              aria-label={state.showArchived ? "Hide archived" : "Show archived"}
+              onClick={() => setState("showArchived", (v) => !v)}
+            />
+          </div>
+        </div>
+
+        <div class="flex-1 min-h-0 flex flex-col">
+          <div
+            ref={(el) => {
+              if (!panelProps.mobile) scrollContainerRef = el
+            }}
+            class="size-full flex flex-col py-2 gap-4 overflow-y-auto no-scrollbar [overflow-anchor:none]"
+          >
+            <For each={sessions}>
+              {(session) => (
+                <SessionItem
+                  session={session}
+                  list={sessions}
+                  navList={currentSessions}
+                  slug={base64Encode(session.directory)}
+                  mobile={panelProps.mobile}
+                  sidebarExpanded={sidebarExpanded}
+                  clearHoverProjectSoon={clearHoverProjectSoon}
+                  prefetchSession={prefetchSession}
+                  archiveSession={archiveSession}
+                  restoreSession={session.time?.archived ? restoreSession : undefined}
+                />
+              )}
+            </For>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   const SidebarPanel = (panelProps: {
+
     project: Accessor<LocalProject | undefined>
     mobile?: boolean
     merged?: boolean
@@ -2350,15 +2483,20 @@ export default function Layout(props: ParentProps) {
       openProjectLabel={language.t("command.project.open")}
       openProjectKeybind={() => command.keybind("project.open")}
       onOpenProject={chooseProject}
+      allSessionsLabel={() => language.t("sidebar.allSessions.label")}
+      onOpenAllSessions={() => setState("allSessionsOpened", (v) => !v)}
       renderProjectOverlay={projectOverlay}
       settingsLabel={() => language.t("sidebar.settings")}
       settingsKeybind={() => command.keybind("settings.open")}
       onOpenSettings={openSettings}
       helpLabel={() => language.t("sidebar.help")}
       onOpenHelp={() => platform.openLink("https://opencode.ai/desktop-feedback")}
-      renderPanel={() =>
-        mobile ? <SidebarPanel project={currentProject} mobile /> : <SidebarPanel project={currentProject} merged />
-      }
+      renderPanel={() => {
+        if (state.allSessionsOpened) {
+          return mobile ? <AllSessionsPanel mobile /> : <AllSessionsPanel merged />
+        }
+        return mobile ? <SidebarPanel project={currentProject} mobile /> : <SidebarPanel project={currentProject} merged />
+      }}
     />
   )
 
