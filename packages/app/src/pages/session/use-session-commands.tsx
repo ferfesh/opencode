@@ -13,7 +13,7 @@ import { useSDK } from "@/context/sdk"
 import { useSettings } from "@/context/settings"
 import { useSync } from "@/context/sync"
 import { useTerminal } from "@/context/terminal"
-import { showToast } from "@/utils/toast"
+import { showToast } from "@opencode-ai/ui/toast"
 import { findLast } from "@opencode-ai/core/util/array"
 import { createSessionTabs } from "@/pages/session/helpers"
 import { extractPromptFromParts } from "@/utils/prompt"
@@ -70,8 +70,10 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
   })
   const activeFileTab = tabState.activeFileTab
   const closableTab = tabState.closableTab
-  const desktopV2 = () => platform.platform === "desktop" && settings.general.newLayoutDesigns()
-  const shown = () => (desktopV2() ? settings.general.showFileTree() : true)
+  const shown = () =>
+    platform.platform !== "desktop" ||
+    import.meta.env.VITE_OPENCODE_CHANNEL !== "beta" ||
+    settings.general.showFileTree()
 
   const messages = () => {
     const id = params.id
@@ -418,26 +420,23 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
     }),
   ]
 
-  const fileCmds = () => {
-    const tab = closableTab()
-    return [
-      fileCommand({
-        id: "file.open",
-        title: language.t("command.file.open"),
-        description: language.t("palette.search.placeholder"),
-        keybind: "mod+k,mod+p",
-        slash: "open",
-        onSelect: openFile,
-      }),
-      tab &&
-        fileCommand({
-          id: "tab.close",
-          title: language.t("command.tab.close"),
-          keybind: "mod+w",
-          onSelect: closeTab,
-        }),
-    ].filter((v) => !!v)
-  }
+  const fileCmds = () => [
+    fileCommand({
+      id: "file.open",
+      title: language.t("command.file.open"),
+      description: language.t("palette.search.placeholder"),
+      keybind: "mod+k,mod+p",
+      slash: "open",
+      onSelect: openFile,
+    }),
+    fileCommand({
+      id: "tab.close",
+      title: language.t("command.tab.close"),
+      keybind: "mod+w",
+      disabled: !closableTab(),
+      onSelect: closeTab,
+    }),
+  ]
 
   const contextCmds = () => [
     contextCommand({
@@ -570,55 +569,6 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
     }),
   ]
 
-  const protocolCmds = () => [
-    agentCommand({
-      id: "agent.chat",
-      title: "Chat Mode",
-      description: "Switch to read-only chat mode (Surgical Editing Protocol)",
-      slash: "chat",
-      onSelect: () => local.agent.set("chat"),
-    }),
-    agentCommand({
-      id: "agent.edit",
-      title: "Edit Mode",
-      description: "Switch to edit mode to make code changes",
-      slash: "edit",
-      onSelect: () => local.agent.set("build"),
-    }),
-    agentCommand({
-      id: "agent.init",
-      title: "Initialize Project",
-      description: "Plan and bootstrap a new project with structured protocols",
-      slash: "init",
-      onSelect: () => local.agent.set("init"),
-    }),
-  ]
-
-  const updatesCmds = () => [
-    sessionCommand({
-      id: "session.list_updates",
-      title: "List My Updates",
-      description: "Show custom modifications tracking list",
-      slash: "list_MyUpdates",
-      onSelect: () => {
-        showToast({
-          title: "My Updates",
-          description: [
-            "1. All Sessions View",
-            "2. DB Sync / appId",
-            "3. Session Archive",
-            "4. Surgical Editing Protocol",
-            "5. Project Init Protocol",
-            "6. Vision Analysis Tool",
-          ].join("\n"),
-          persistent: true,
-          variant: "default",
-          actions: [{ label: "OK", onClick: "dismiss" }],
-        })
-      },
-    }),
-  ]
-
   command.register("session", () => [
     ...sessionCmds(),
     ...shareCmds(),
@@ -630,8 +580,6 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
     ...modelCmds(),
     ...mcpCmds(),
     ...agentCmds(),
-    ...protocolCmds(),
     ...permissionsCmds(),
-    ...updatesCmds(),
   ])
 }

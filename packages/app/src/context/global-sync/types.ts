@@ -8,6 +8,7 @@ import type {
   Part,
   Path,
   PermissionRequest,
+  ProviderListResponse,
   QuestionRequest,
   Session,
   SessionStatus,
@@ -15,7 +16,6 @@ import type {
   Todo,
   VcsInfo,
 } from "@opencode-ai/sdk/v2/client"
-import { NormalizedProviderListResponse } from "@opencode-ai/ui/context"
 import type { Accessor } from "solid-js"
 import type { SetStoreFunction, Store } from "solid-js/store"
 
@@ -38,7 +38,7 @@ export type State = {
   projectMeta: ProjectMeta | undefined
   icon: string | undefined
   provider_ready: boolean
-  provider: NormalizedProviderListResponse
+  provider: ProviderListResponse
   config: Config
   path: Path
   session: Session[]
@@ -98,7 +98,6 @@ export type IconCache = {
 
 export type ChildOptions = {
   bootstrap?: boolean
-  mcp?: boolean
 }
 
 export type DirState = {
