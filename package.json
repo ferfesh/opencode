@@ -26,7 +26,7 @@
       "packages/*",
       "packages/console/*",
       "packages/stats/*",
-      "packages/sdk/js",
+      "packages/sdk",
       "packages/slack"
     ],
     "catalog": {

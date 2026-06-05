@@ -1,0 +1,1 @@
+Analyzes an image and provides a detailed text description of its content. Use this tool when you need to understand the visual details of an image, especially when working with models that cannot process images directly.

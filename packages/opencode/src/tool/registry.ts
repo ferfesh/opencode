@@ -14,6 +14,7 @@ import { WebFetchTool } from "./webfetch"
 import { WriteTool } from "./write"
 import { InvalidTool } from "./invalid"
 import { SkillTool } from "./skill"
+import { AnalyzeImageTool } from "./analyze_image"
 import * as Tool from "./tool"
 import { Config } from "@/config/config"
 import { type ToolContext as PluginToolContext, type ToolDefinition } from "@opencode-ai/plugin"
@@ -141,6 +142,7 @@ export const layer: Layer.Layer<
     const greptool = yield* GrepTool
     const patchtool = yield* ApplyPatchTool
     const skilltool = yield* SkillTool
+    const analyzeImage = yield* AnalyzeImageTool
     const agent = yield* Agent.Service
 
     const state = yield* InstanceState.make<State>(
@@ -251,6 +253,7 @@ export const layer: Layer.Layer<
           lsp: Tool.init(lsptool),
           plan: Tool.init(plan),
           edit_enter: Tool.init(editEnter),
+          analyze_image: Tool.init(analyzeImage),
         })
 
         return {
@@ -274,6 +277,7 @@ export const layer: Layer.Layer<
             ...(flags.experimentalLspTool ? [tool.lsp] : []),
             ...(flags.experimentalPlanMode && flags.client === "cli" ? [tool.plan] : []),
             tool.edit_enter,
+            tool.analyze_image,
           ],
           task: tool.task,
           read: tool.read,
