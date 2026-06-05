@@ -2,7 +2,7 @@ export type Runtime = {
   PublicApi: (typeof import("../../../src/server/routes/instance/httpapi/public"))["PublicApi"]
   HttpApiApp: (typeof import("../../../src/server/routes/instance/httpapi/server"))["HttpApiApp"]
   AppLayer: (typeof import("../../../src/effect/app-runtime"))["AppLayer"]
-  memoMap: (typeof import("@opencode-ai/core/effect/memo-map"))["memoMap"]
+  memoMap: import("effect").Layer.MemoMap
   InstanceRef: (typeof import("../../../src/effect/instance-ref"))["InstanceRef"]
   Instance: (typeof import("../../../src/project/instance"))["Instance"]
   InstanceStore: (typeof import("../../../src/project/instance-store"))["InstanceStore"]
@@ -23,7 +23,7 @@ export function runtime() {
     const publicApi = await import("../../../src/server/routes/instance/httpapi/public")
     const httpApiServer = await import("../../../src/server/routes/instance/httpapi/server")
     const appRuntime = await import("../../../src/effect/app-runtime")
-    const memoMap = await import("@opencode-ai/core/effect/memo-map")
+    const { Layer } = await import("effect")
     const instanceRef = await import("../../../src/effect/instance-ref")
     const instance = await import("../../../src/project/instance")
     const instanceStore = await import("../../../src/project/instance-store")
@@ -38,7 +38,7 @@ export function runtime() {
       PublicApi: publicApi.PublicApi,
       HttpApiApp: httpApiServer.HttpApiApp,
       AppLayer: appRuntime.AppLayer,
-      memoMap: memoMap.memoMap,
+      memoMap: Layer.makeMemoMapUnsafe(),
       InstanceRef: instanceRef.InstanceRef,
       Instance: instance.Instance,
       InstanceStore: instanceStore.InstanceStore,
