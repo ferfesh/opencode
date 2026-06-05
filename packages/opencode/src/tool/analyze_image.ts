@@ -1,7 +1,7 @@
 import { Effect, Schema } from "effect"
 import * as path from "path"
 import * as Tool from "./tool"
-import { AppFileSystem } from "@opencode-ai/core/filesystem"
+import { FileSystem } from "@opencode-ai/core/filesystem"
 import { Provider } from "@/provider/provider"
 import DESCRIPTION from "./analyze_image.txt"
 import { generateText } from "ai"
@@ -9,7 +9,7 @@ import { generateText } from "ai"
 export const AnalyzeImageTool = Tool.define(
   "analyze_image",
   Effect.gen(function* () {
-    const fsys = yield* AppFileSystem.Service
+    const fsys = yield* FileSystem.Service
     const providerSvc = yield* Provider.Service
 
     return {
