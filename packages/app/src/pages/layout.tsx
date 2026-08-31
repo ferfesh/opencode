@@ -13,6 +13,7 @@ import {
 } from "solid-js"
 import { makeEventListener } from "@solid-primitives/event-listener"
 import { useNavigate, useParams } from "@solidjs/router"
+import { useQuery } from "@tanstack/solid-query"
 import { useLayout, LocalProject } from "@/context/layout"
 import { useServerSync } from "@/context/server-sync"
 import { Persist, persisted } from "@/utils/persist"
@@ -627,8 +628,8 @@ export default function LegacyLayout(props: ParentProps) {
     if (!layoutReady()) return
     if (!server.isLocal()) return
     const openProjects = new Set(layout.projects.list().map((p) => p.worktree))
-    void globalSDK.client.project.list().then((dbProjects) => {
-      for (const project of dbProjects) {
+    void serverSDK().client.project.list().then((dbProjects) => {
+      for (const project of dbProjects.data ?? []) {
         if (!openProjects.has(project.worktree)) {
           layout.projects.open(project.worktree)
           openProjects.add(project.worktree)
@@ -640,14 +641,14 @@ export default function LegacyLayout(props: ParentProps) {
   const globalSessionsQuery = useQuery(() => ({
     queryKey: ["global-sessions", "all"],
     queryFn: () =>
-      globalSDK.client.experimental.session.list({ limit: 200 }).then((r) => r.data ?? []),
+      serverSDK().client.experimental.session.list({ limit: 200 }).then((r) => r.data ?? []),
     enabled: state.allSessionsOpened,
   }))
 
   const archivedSessionsQuery = useQuery(() => ({
     queryKey: ["global-sessions", "archived"],
     queryFn: () =>
-      globalSDK.client.experimental.session.list({ limit: 200, archived: true }).then((r) => r.data ?? []),
+      serverSDK().client.experimental.session.list({ limit: 200, archived: true }).then((r) => r.data ?? []),
     enabled: state.allSessionsOpened && state.showArchived,
   }))
 
@@ -945,7 +946,7 @@ export default function LegacyLayout(props: ParentProps) {
   }
 
   async function restoreSession(session: Session) {
-    await globalSDK.client.session.update({
+    await serverSDK().client.session.update({
       directory: session.directory,
       sessionID: session.id,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -2007,7 +2008,7 @@ export default function LegacyLayout(props: ParentProps) {
               </span>
             </div>
             <IconButton
-              icon="folder-clock"
+              icon="archive"
               variant="ghost"
               class="size-6 rounded-md"
               title={state.showArchived ? "Hide archived" : "Show archived"}

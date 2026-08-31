@@ -269,7 +269,7 @@ export const SessionItem = (props: SessionItemProps): JSX.Element => {
               }>
                 <Tooltip value="Restore" placement="top">
                   <IconButton
-                    icon="rotate-ccw"
+                    icon="arrow-undo-down"
                     variant="ghost"
                     class="size-6 rounded-md"
                     aria-label="Restore"
