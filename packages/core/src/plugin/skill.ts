@@ -6,11 +6,11 @@ import { define } from "./internal"
 import { Effect } from "effect"
 import { AbsolutePath } from "../schema"
 import { SkillV2 } from "../skill"
-import customizeOpencodeContent from "./skill/customize-opencode.md" with { type: "text" }
+import customizeDemugContent from "./skill/customize-demug.md" with { type: "text" }
 import surgicalEditingContent from "./skill/surgical-editing.md" with { type: "text" }
 import projectInitContent from "./skill/project-init.md" with { type: "text" }
 
-export const CustomizeOpencodeContent = customizeOpencodeContent
+export const CustomizeDemugContent = customizeDemugContent
 export const SurgicalEditingContent = surgicalEditingContent
 export const ProjectInitContent = projectInitContent
 
@@ -22,11 +22,11 @@ export const Plugin = define({
         SkillV2.EmbeddedSource.make({
           type: "embedded",
           skill: SkillV2.Info.make({
-            name: "customize-opencode",
+            name: "customize-demug",
             description:
-              "Use ONLY when the user is editing or creating opencode's own configuration: opencode.json, opencode.jsonc, files under .opencode/, or files under ~/.config/opencode/. Also use when creating or fixing opencode agents, subagents, commands, skills, plugins, MCP servers, or permission rules. Do not use for the user's own application code, or for any project that is not configuring opencode itself.",
-            location: AbsolutePath.make("/builtin/customize-opencode.md"),
-            content: CustomizeOpencodeContent,
+              "Use ONLY when the user is editing or creating demug's own configuration: demug.json, demug.jsonc, files under .demug/, or files under ~/.config/demug/. Also use when creating or fixing demug agents, subagents, commands, skills, plugins, MCP servers, or permission rules. Do not use for the user's own application code, or for any project that is not configuring demug itself.",
+            location: AbsolutePath.make("/builtin/customize-demug.md"),
+            content: CustomizeDemugContent,
           }),
         }),
       )

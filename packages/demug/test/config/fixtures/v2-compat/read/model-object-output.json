@@ -1,0 +1,4 @@
+{
+  "$schema": "https://demug.ai/config.json",
+  "model": "anthropic/claude-sonnet"
+}

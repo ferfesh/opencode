@@ -1,6 +1,6 @@
 import type { ServerApi } from "./server"
 import type { ServerProtocol } from "./server-protocol"
-import type { AgentPartInput, FilePartInput, OpencodeClient, Session, TextPartInput } from "@opencode-ai/sdk/v2/client"
+import type { AgentPartInput, FilePartInput, deMugClient, Session, TextPartInput } from "@demug-ai/sdk/v2/client"
 import type {
   Project,
   ProjectCurrent,
@@ -14,9 +14,9 @@ import type {
   SessionPromptOutput,
   SessionShellInput,
   SessionShellOutput,
-} from "@opencode-ai/client/promise"
+} from "@demug-ai/client/promise"
 
-type LegacyClient = OpencodeClient
+type LegacyClient = deMugClient
 type LegacyFor = (directory?: string) => LegacyClient
 type CompatibleSessionApi = Omit<
   SessionApi,

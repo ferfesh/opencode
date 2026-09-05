@@ -1,7 +1,7 @@
-export * as OpenCode from "./opencode"
+export * as deMug from "./demug"
 export * as Tool from "./tool"
 
-export { ClientError } from "@opencode-ai/client/effect"
+export { ClientError } from "@demug-ai/client/effect"
 export {
   AbsolutePath,
   Agent,
@@ -13,5 +13,5 @@ export {
   Session,
   SessionInput,
   SessionMessage,
-} from "@opencode-ai/client/effect"
-export type { OpenCodeEvent } from "@opencode-ai/client/effect"
+} from "@demug-ai/client/effect"
+export type { deMugEvent } from "@demug-ai/client/effect"

@@ -1,9 +1,9 @@
-import { statModel } from "@opencode-ai/stats-core/domain/model-normalization"
+import { statModel } from "@demug-ai/stats-core/domain/model-normalization"
 import { query } from "@solidjs/router"
 
-export const modelCatalogSourceUrl = "https://models.opencode.ai/catalog.json"
-export const modelCatalogPricingUrl = "https://models.opencode.ai/api.json"
-export const modelCatalogLabSourceUrl = "https://models.opencode.ai/labs"
+export const modelCatalogSourceUrl = "https://models.demug.ai/catalog.json"
+export const modelCatalogPricingUrl = "https://models.demug.ai/api.json"
+export const modelCatalogLabSourceUrl = "https://models.demug.ai/labs"
 
 export type ModelCatalogCost = {
   input: number

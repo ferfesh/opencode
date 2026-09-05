@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=deMug
+Exec=/opt/deMug/demug-desktop %U
+Terminal=false
+Type=Application
+Icon=ai.demug.desktop
+StartupWMClass=ai.demug.desktop
+NoDisplay=true
+Comment=Open source AI coding agent
+Categories=Development;

@@ -1,8 +1,8 @@
 declare global {
-  const OPENCODE_VERSION: string
-  const OPENCODE_CHANNEL: string
+  const DEMUG_VERSION: string
+  const DEMUG_CHANNEL: string
 }
 
-export const InstallationVersion = typeof OPENCODE_VERSION === "string" ? OPENCODE_VERSION : "local"
-export const InstallationChannel = typeof OPENCODE_CHANNEL === "string" ? OPENCODE_CHANNEL : "local"
+export const InstallationVersion = typeof DEMUG_VERSION === "string" ? DEMUG_VERSION : "local"
+export const InstallationChannel = typeof DEMUG_CHANNEL === "string" ? DEMUG_CHANNEL : "local"
 export const InstallationLocal = InstallationChannel === "local"

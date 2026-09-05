@@ -5,14 +5,14 @@ description: Surgical Editing Protocol - Read-only chat mode with strict edit pe
 
 # Surgical Editing Protocol - بروتوكول التعديل الجراحي
 
-**Built-in tool** in Opencode. Separates AI interaction into two strict modes to prevent unauthorized code changes.
+**Built-in tool** in deMug. Separates AI interaction into two strict modes to prevent unauthorized code changes.
 
 ---
 
 ## العربية
 
 ### الوصف
-نظام مدمج في Opencode يفصل بين وضع المحادثة (قراءة فقط) ووضع التعديل، لضمان عدم قيام الـ AI بتعديل الكود إلا بعد أمر صريح من المستخدم.
+نظام مدمج في deMug يفصل بين وضع المحادثة (قراءة فقط) ووضع التعديل، لضمان عدم قيام الـ AI بتعديل الكود إلا بعد أمر صريح من المستخدم.
 
 ### المكونات
 1. **وكيل Chat (محادثة)** - وكيل للقراءة فقط، لا يستطيع تعديل أو كتابة أي ملفات
@@ -45,7 +45,7 @@ description: Surgical Editing Protocol - Read-only chat mode with strict edit pe
 ## English
 
 ### Description
-A built-in Opencode system that separates AI interaction into Chat (read-only) and Edit modes, ensuring the AI never modifies code without explicit user authorization.
+A built-in deMug system that separates AI interaction into Chat (read-only) and Edit modes, ensuring the AI never modifies code without explicit user authorization.
 
 ### Components
 1. **Chat Agent** - Read-only agent, cannot write, edit, or delete any files

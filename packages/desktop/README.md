@@ -1,6 +1,6 @@
-# OpenCode Desktop
+# deMug Desktop
 
-The OpenCode Desktop app, built with Electron.
+The deMug Desktop app, built with Electron.
 
 ## Development
 

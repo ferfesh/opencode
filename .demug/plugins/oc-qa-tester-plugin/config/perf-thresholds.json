@@ -1,0 +1,7 @@
+{
+  "fcp": 2500,
+  "lcp": 4000,
+  "ttfb": 800,
+  "domContentLoaded": 3000,
+  "loadTime": 5000
+}

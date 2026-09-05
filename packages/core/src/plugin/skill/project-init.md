@@ -5,17 +5,17 @@ description: Project Init Protocol - Structured project bootstrapping with manda
 
 # Project Init Protocol - بروتوكول تهيئة المشاريع
 
-**Built-in tool** in Opencode. Provides structured project initialization with mandatory planning protocols.
+**Built-in tool** in deMug. Provides structured project initialization with mandatory planning protocols.
 
 ---
 
 ## العربية
 
 ### الوصف
-أداة مدمجة في Opencode تساعد في تخطيط وتهيئة المشاريع الجديدة ببروتوكولات صارمة.
+أداة مدمجة في deMug تساعد في تخطيط وتهيئة المشاريع الجديدة ببروتوكولات صارمة.
 
 ### كيفية الاستخدام
-1. افتح مجلد المشروع الجديد في Opencode
+1. افتح مجلد المشروع الجديد في deMug
 2. اكتب `/init` للتبديل لوكيل Init
 3. اكتب وصف المشروع
 
@@ -35,10 +35,10 @@ description: Project Init Protocol - Structured project bootstrapping with manda
 ## English
 
 ### Description
-A built-in Opencode tool for structured project initialization with mandatory planning protocols.
+A built-in deMug tool for structured project initialization with mandatory planning protocols.
 
 ### How to Use
-1. Open a new project directory in Opencode
+1. Open a new project directory in deMug
 2. Type `/init` to switch to the Init agent
 3. Describe your project
 

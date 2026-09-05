@@ -195,7 +195,7 @@ export function DialogSessionList() {
   const RECENT_LIMIT = 5
 
   const options = createMemo(() => {
-    const enabled = Flag.OPENCODE_EXPERIMENTAL_SESSION_SWITCHING
+    const enabled = Flag.DEMUG_EXPERIMENTAL_SESSION_SWITCHING
     const today = new Date().toDateString()
     const sessionMap = new Map(
       sessions()
@@ -290,7 +290,7 @@ export function DialogSessionList() {
         dialog.clear()
       }}
       actions={[
-        ...(Flag.OPENCODE_EXPERIMENTAL_SESSION_SWITCHING
+        ...(Flag.DEMUG_EXPERIMENTAL_SESSION_SWITCHING
           ? [
               {
                 command: "session.pin.toggle",
