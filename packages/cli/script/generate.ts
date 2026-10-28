@@ -1,4 +1,4 @@
-const modelsUrl = process.env.DEMUG_MODELS_URL || "https://models.demug.ai"
+const modelsUrl = process.env.DEMUG_MODELS_URL || "https://models.dev"
 
 export const modelsData = process.env.MODELS_DEV_API_JSON
   ? await Bun.file(process.env.MODELS_DEV_API_JSON).text()
