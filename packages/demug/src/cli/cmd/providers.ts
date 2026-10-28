@@ -463,8 +463,8 @@ export const ProvidersLoginCommand = effectCmd({
       )
     }
 
-    if (provider === "demug") {
-      yield* Prompt.log.info("Create an api key at https://demug.ai/auth")
+    if (provider === "opencode" || provider === "demug") {
+      yield* Prompt.log.info("Create an api key at https://opencode.ai/auth")
     }
 
     if (provider === "vercel") {

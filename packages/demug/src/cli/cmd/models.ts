@@ -54,8 +54,8 @@ export const ModelsCommand = effectCmd({
     }
 
     const ids = Object.keys(providers).sort((a, b) => {
-      const aIsdeMug = a.startsWith("demug")
-      const bIsdeMug = b.startsWith("demug")
+      const aIsdeMug = a.startsWith("demug") || a.startsWith("opencode")
+      const bIsdeMug = b.startsWith("demug") || b.startsWith("opencode")
       if (aIsdeMug && !bIsdeMug) return -1
       if (!aIsdeMug && bIsdeMug) return 1
       return a.localeCompare(b)

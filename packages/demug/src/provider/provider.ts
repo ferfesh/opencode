@@ -172,6 +172,35 @@ function selectBedrockMantleLanguageModel(sdk: BundledSDK, modelID: string) {
 }
 
 function custom(dep: CustomDep): Record<string, CustomLoader> {
+  // Registered under both the live models.dev id ("opencode") and the legacy rebranded
+  // id ("demug", still present in older configs and the test fixture catalog): database
+  // lookups skip loaders whose key is absent, so both keys must exist for this to run.
+  const freeLoader = Effect.fnUntraced(function* (input: Info) {
+    const env = yield* dep.env()
+    const hasKey = iife(() => {
+      if (input.env.some((item) => env[item])) return true
+      return false
+    })
+    const cfg = yield* dep.config()
+    const ok =
+      hasKey ||
+      Boolean(yield* dep.auth(input.id)) ||
+      Boolean(cfg.provider?.["opencode"]?.options?.apiKey) ||
+      Boolean(cfg.provider?.["demug"]?.options?.apiKey)
+
+    if (!ok) {
+      for (const [key, value] of Object.entries(input.models)) {
+        if (value.cost.input === 0) continue
+        delete input.models[key]
+      }
+    }
+
+    return {
+      autoload: Object.keys(input.models).length > 0,
+      options: ok ? {} : { apiKey: "public" },
+    }
+  })
+
   return {
     anthropic: () =>
       Effect.succeed({
@@ -182,29 +211,9 @@ function custom(dep: CustomDep): Record<string, CustomLoader> {
           },
         },
       }),
-    demug: Effect.fnUntraced(function* (input: Info) {
-      const env = yield* dep.env()
-      const hasKey = iife(() => {
-        if (input.env.some((item) => env[item])) return true
-        return false
-      })
-      const ok =
-        hasKey ||
-        Boolean(yield* dep.auth(input.id)) ||
-        Boolean((yield* dep.config()).provider?.["demug"]?.options?.apiKey)
-
-      if (!ok) {
-        for (const [key, value] of Object.entries(input.models)) {
-          if (value.cost.input === 0) continue
-          delete input.models[key]
-        }
-      }
-
-      return {
-        autoload: Object.keys(input.models).length > 0,
-        options: ok ? {} : { apiKey: "public" },
-      }
-    }),
+    // Keyed by the models.dev catalog id ("opencode") plus the legacy "demug" alias.
+    opencode: freeLoader,
+    demug: freeLoader,
     openai: () =>
       Effect.succeed({
         autoload: false,
@@ -1964,7 +1973,7 @@ const layer = Layer.effect(
         return undefined
       }
 
-      const priority = providerID.startsWith("demug")
+      const priority = providerID.startsWith("demug") || providerID.startsWith("opencode")
         ? ["gpt-nano"]
         : providerID.startsWith("github-copilot")
           ? ["gpt-mini", ...smallModelFamilyPriority]

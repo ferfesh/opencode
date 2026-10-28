@@ -553,7 +553,10 @@ export function topP(model: Provider.Model) {
   }
   if (
     ["deepseek-v4-flash-0731", "deepseek-v4-flash:0731"].some((name) => id.includes(name)) ||
-    (id.includes("deepseek-v4-flash") && (model.providerID === "deepseek" || model.providerID.startsWith("demug")))
+    (id.includes("deepseek-v4-flash") &&
+      (model.providerID === "deepseek" ||
+        model.providerID.startsWith("demug") ||
+        model.providerID.startsWith("opencode")))
   ) {
     return 0.95
   }
@@ -1194,7 +1197,8 @@ export function options(input: {
 
   if (
     input.model.providerID === "baseten" ||
-    (input.model.providerID === "demug" && ["kimi-k2-thinking", "glm-4.6"].includes(input.model.api.id))
+    (["demug", "opencode"].includes(input.model.providerID) &&
+      ["kimi-k2-thinking", "glm-4.6"].includes(input.model.api.id))
   ) {
     result["chat_template_args"] = { enable_thinking: true }
   }
@@ -1314,7 +1318,10 @@ export function options(input: {
       result["textVerbosity"] = "low"
     }
 
-    if (input.model.providerID.startsWith("demug") && input.providerOptions?.setCacheKey !== false) {
+    if (
+      (input.model.providerID.startsWith("demug") || input.model.providerID.startsWith("opencode")) &&
+      input.providerOptions?.setCacheKey !== false
+    ) {
       result["promptCacheKey"] = input.sessionID
       result["include"] = INCLUDE_ENCRYPTED_REASONING
       result["reasoningSummary"] = "auto"

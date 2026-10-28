@@ -166,7 +166,7 @@ function ProviderPicker(props: {
     if (id === "anthropic") return language.t("dialog.provider.anthropic.note")
     if (id === "openai") return language.t("dialog.provider.openai.note")
     if (id.startsWith("github-copilot")) return language.t("dialog.provider.copilot.note")
-    if (id === "demug-go") return language.t("dialog.provider.demugGo.tagline")
+    if (id === "demug-go" || id === "opencode-go") return language.t("dialog.provider.demugGo.tagline")
     return undefined
   }
 
@@ -205,17 +205,17 @@ function ProviderPicker(props: {
         <div class="px-1.25 w-full flex items-center gap-x-3">
           <ProviderIcon data-slot="list-item-extra-icon" id={i.id} />
           <span>{i.name}</span>
-          <Show when={i.id === "demug"}>
+          <Show when={i.id === "demug" || i.id === "opencode"}>
             <div class="text-14-regular text-text-weak">{language.t("dialog.provider.demug.tagline")}</div>
           </Show>
           <Show when={i.id === CUSTOM_ID}>
             <Tag>{language.t("settings.providers.tag.custom")}</Tag>
           </Show>
-          <Show when={i.id === "demug"}>
+          <Show when={i.id === "demug" || i.id === "opencode"}>
             <Tag>{language.t("dialog.provider.tag.recommended")}</Tag>
           </Show>
           <Show when={note(i.id)}>{(value) => <div class="text-14-regular text-text-weak">{value()}</div>}</Show>
-          <Show when={i.id === "demug-go"}>
+          <Show when={i.id === "demug-go" || i.id === "opencode-go"}>
             <Tag>{language.t("dialog.provider.tag.recommended")}</Tag>
           </Show>
         </div>
@@ -236,7 +236,7 @@ function ProviderPickerV2(props: {
     active: undefined as string | undefined,
     connecting: undefined as string | undefined,
   })
-  const featured = ["demug", "demug-go", "anthropic", "openai", "google", "openrouter", "vercel"]
+  const featured = ["demug", "demug-go", "opencode", "opencode-go", "anthropic", "openai", "google", "openrouter", "vercel"]
   const custom = () => ({ id: CUSTOM_ID, name: language.t("dialog.provider.custom.label") })
   const all = createMemo(() => {
     language.locale()
@@ -333,10 +333,17 @@ function ProviderPickerV2(props: {
                       >
                         <ProviderIcon id={provider.id} class="size-4 shrink-0 text-v2-icon-icon-base" />
                         <span class="min-w-0 truncate font-[530] text-v2-text-text-base">{provider.name}</span>
-                        <Show when={provider.id === "demug" || provider.id === "demug-go"}>
+                        <Show
+                          when={
+                            provider.id === "demug" ||
+                            provider.id === "opencode" ||
+                            provider.id === "demug-go" ||
+                            provider.id === "opencode-go"
+                          }
+                        >
                           <span class="min-w-0 truncate font-[440] text-v2-text-text-muted">
                             {language.t(
-                              provider.id === "demug"
+                              provider.id === "demug" || provider.id === "opencode"
                                 ? "dialog.provider.demug.tagline"
                                 : "dialog.provider.demugGo.tagline",
                             )}
@@ -833,7 +840,7 @@ function ProviderConnection(props: {
       return (
         <div class="flex flex-col gap-5 px-3 text-[13px] font-[440] leading-5 tracking-[-0.04px] text-v2-text-text-muted">
           <Show
-            when={provider().id === "demug"}
+            when={provider().id === "demug" || provider().id === "opencode"}
             fallback={language.t("provider.connect.apiKey.description", { provider: provider().name })}
           >
             <div class="flex flex-col gap-5">
@@ -842,7 +849,7 @@ function ProviderConnection(props: {
               <div>
                 {language.t("provider.connect.demugZen.visit.prefix")}
                 <ExternalLink
-                  href="https://demug.ai/zen"
+                  href="https://opencode.ai/zen"
                   class="text-v2-text-text-base focus-visible:rounded-xs focus-visible:outline-2 focus-visible:outline-v2-border-border-focus"
                 >
                   {language.t("provider.connect.demugZen.visit.link")}
@@ -885,13 +892,13 @@ function ProviderConnection(props: {
     return (
       <div class="flex flex-col gap-6">
         <Switch>
-          <Match when={provider().id === "demug"}>
+          <Match when={provider().id === "demug" || provider().id === "opencode"}>
             <div class="flex flex-col gap-4">
               <div class="text-14-regular text-text-base">{language.t("provider.connect.demugZen.line1")}</div>
               <div class="text-14-regular text-text-base">{language.t("provider.connect.demugZen.line2")}</div>
               <div class="text-14-regular text-text-base">
                 {language.t("provider.connect.demugZen.visit.prefix")}
-                <ExternalLink href="https://demug.ai/zen" tabIndex={-1}>
+                <ExternalLink href="https://opencode.ai/zen" tabIndex={-1}>
                   {language.t("provider.connect.demugZen.visit.link")}
                 </ExternalLink>
                 {language.t("provider.connect.demugZen.visit.suffix")}

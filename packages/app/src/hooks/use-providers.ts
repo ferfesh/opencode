@@ -6,6 +6,7 @@ import { createEffect, createMemo, type Accessor } from "solid-js"
 import { selectProviderCatalog } from "./provider-catalog"
 
 export const popularProviders = [
+  "opencode",
   "demug",
   "demug-go",
   "anthropic",
@@ -65,7 +66,8 @@ export function useProviders(directory: Accessor<string | undefined>) {
           providers().all,
           ([id]) =>
             connected.has(id) &&
-            (id !== "demug" || Object.values(providers().all.get(id)?.models ?? {}).some((m) => m.cost?.input)),
+            (id !== "demug" && id !== "opencode") ||
+            Object.values(providers().all.get(id)?.models ?? {}).some((m) => m.cost?.input),
         ),
       ]
       return paid

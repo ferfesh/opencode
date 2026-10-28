@@ -4,8 +4,8 @@ import stripAnsi from "strip-ansi"
 import { defaultConsoleUrl, formatAccountLabel, formatOrgLine } from "../../src/cli/cmd/account"
 
 describe("console account display", () => {
-  test("uses demug.ai/console as the default login URL", () => {
-    expect(defaultConsoleUrl).toBe("https://demug.ai/console")
+  test("uses opencode.ai/console as the default login URL", () => {
+    expect(defaultConsoleUrl).toBe("https://opencode.ai/console")
   })
 
   test("includes the account url in account labels", () => {

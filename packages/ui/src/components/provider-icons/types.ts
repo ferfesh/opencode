@@ -35,6 +35,8 @@ export const iconNames = [
   "llmgateway",
   "demug",
   "demug-go",
+  "opencode",
+  "opencode-go",
   "openai",
   "ollama-cloud",
   "nvidia",

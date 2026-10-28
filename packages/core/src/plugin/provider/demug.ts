@@ -13,8 +13,10 @@ import { ConfigProviderV1 } from "../../v1/config/provider"
 import { ConfigProviderOptionsV1 } from "../../v1/config/provider-options"
 import { ConfigV1 } from "../../v1/config/config"
 
-const defaultServer = "https://demug.ai/console"
-const clientID = "demug-cli"
+// deMug has no console of its own: the Zen/free tier is served by the OpenCode Console, so this
+// plugin intentionally targets opencode.ai (internal ids stay "demug").
+const defaultServer = "https://opencode.ai/console"
+const clientID = "opencode-cli"
 const methodID = Integration.MethodID.make("device")
 const RemoteResponse = Schema.Struct({ config: ConfigV1.Info })
 const Device = Schema.Struct({
@@ -40,7 +42,7 @@ function oauth(http: HttpClient.HttpClient) {
     method: {
       id: methodID,
       type: "oauth",
-      label: "deMug Console account",
+      label: "OpenCode Console account",
     },
     authorize: () =>
       Effect.gen(function* () {
@@ -101,7 +103,7 @@ export const deMugPlugin = define<HttpClient.HttpClient | EventV2.Service | Scop
       providers = credential
         ? yield* fetchProviders(http, credential).pipe(
             Effect.catch((cause) =>
-              Effect.logWarning("failed to load deMug provider config", { cause }).pipe(Effect.as(undefined)),
+              Effect.logWarning("failed to load OpenCode provider config", { cause }).pipe(Effect.as(undefined)),
             ),
           )
         : undefined
@@ -109,7 +111,7 @@ export const deMugPlugin = define<HttpClient.HttpClient | EventV2.Service | Scop
 
     yield* ctx.integration.transform((draft) => {
       draft.update("demug", (integration) => {
-        integration.name = "deMug"
+        integration.name = "OpenCode Console"
       })
       draft.method.update(oauth(http))
       draft.method.update({ integrationID: "demug", method: { type: "key", label: "API key (service account)" } })
@@ -171,9 +173,11 @@ export const deMugPlugin = define<HttpClient.HttpClient | EventV2.Service | Scop
         }
       }
 
-      const item = catalog.provider.get(ProviderV2.ID.demug)
+      const item = catalog.provider.get(ProviderV2.ID.opencode)
       if (!item) return
-      const hasKey = Boolean(process.env.DEMUG_API_KEY || connected || item.provider.request.body.apiKey)
+      const hasKey = Boolean(
+        process.env.OPENCODE_API_KEY || process.env.DEMUG_API_KEY || connected || item.provider.request.body.apiKey,
+      )
       catalog.provider.update(item.provider.id, (provider) => {
         if (!hasKey) provider.request.body.apiKey = "public"
       })
