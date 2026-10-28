@@ -10,6 +10,8 @@ import { useServerProtocol, useServerSDK } from "@/context/server-sdk"
 import { useServerSync } from "@/context/server-sync"
 import { DialogConnectProvider, useProviderConnectController } from "./dialog-connect-provider"
 import { DialogCustomProvider } from "./dialog-custom-provider"
+import { DialogFreeKeys } from "./dialog-free-keys"
+import { DialogOllama } from "./dialog-ollama"
 import { SettingsList } from "./settings-list"
 import { SettingsServerPicker, SettingsServerScope } from "./settings-server-picker"
 
@@ -17,8 +19,8 @@ type ProviderSource = "env" | "api" | "config" | "custom"
 type ProviderItem = ReturnType<ReturnType<typeof useProviders>["connected"]>[number]
 
 const PROVIDER_NOTES = [
-  { match: (id: string) => id === "demug", key: "dialog.provider.demug.note" },
-  { match: (id: string) => id === "demug-go", key: "dialog.provider.demugGo.tagline" },
+  { match: (id: string) => id === "demug" || id === "opencode", key: "dialog.provider.demug.note" },
+  { match: (id: string) => id === "demug-go" || id === "opencode-go", key: "dialog.provider.demugGo.tagline" },
   { match: (id: string) => id === "anthropic", key: "dialog.provider.anthropic.note" },
   { match: (id: string) => id.startsWith("github-copilot"), key: "dialog.provider.copilot.note" },
   { match: (id: string) => id === "openai", key: "dialog.provider.openai.note" },
@@ -52,7 +54,10 @@ const SettingsProvidersContent: Component<{ onBack?: () => void }> = (props) => 
   const connected = createMemo(() => {
     return providers
       .connected()
-      .filter((p) => p.id !== "demug" || Object.values(p.models).find((m) => m.cost?.input))
+      .filter(
+        (p) =>
+          (p.id !== "demug" && p.id !== "opencode") || Object.values(p.models).find((m) => m.cost?.input),
+      )
   })
 
   const popular = createMemo(() => {
@@ -196,6 +201,52 @@ const SettingsProvidersContent: Component<{ onBack?: () => void }> = (props) => 
         <div class="flex flex-col gap-1">
           <h3 class="text-14-medium text-text-strong pb-2">{language.t("settings.providers.section.popular")}</h3>
           <SettingsList>
+            <div
+              class="flex items-center justify-between gap-4 min-h-16 py-3 border-b border-border-weak-base last:border-none flex-wrap"
+              data-component="free-keys-section"
+            >
+              <div class="flex flex-col min-w-0">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <ProviderIcon id="synthetic" class="size-5 shrink-0 icon-strong-base" />
+                  <span class="text-14-medium text-text-strong">{language.t("freeKeys.title")}</span>
+                  <Tag>{language.t("freeKeys.section.free")}</Tag>
+                </div>
+                <span class="text-12-regular text-text-weak pl-8">{language.t("freeKeys.subtitle")}</span>
+              </div>
+              <Button
+                size="large"
+                variant="secondary"
+                icon="plus-small"
+                onClick={() => {
+                  void dialog.show(() => <DialogFreeKeys />)
+                }}
+              >
+                {language.t("freeKeys.getkey")}
+              </Button>
+            </div>
+            <div
+              class="flex items-center justify-between gap-4 min-h-16 py-3 border-b border-border-weak-base last:border-none flex-wrap"
+              data-component="ollama-section"
+            >
+              <div class="flex flex-col min-w-0">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <ProviderIcon id="synthetic" class="size-5 shrink-0 icon-strong-base" />
+                  <span class="text-14-medium text-text-strong">{language.t("ollama.title")}</span>
+                  <Tag>{language.t("settings.providers.tag.custom")}</Tag>
+                </div>
+                <span class="text-12-regular text-text-weak pl-8">{language.t("ollama.subtitle")}</span>
+              </div>
+              <Button
+                size="large"
+                variant="secondary"
+                icon="plus-small"
+                onClick={() => {
+                  void dialog.show(() => <DialogOllama />)
+                }}
+              >
+                {language.t("ollama.add")}
+              </Button>
+            </div>
             <For each={popular()}>
               {(item) => (
                 <div class="flex flex-wrap items-center justify-between gap-4 min-h-16 py-3 border-b border-border-weak-base last:border-none">
@@ -203,10 +254,10 @@ const SettingsProvidersContent: Component<{ onBack?: () => void }> = (props) => 
                     <div class="flex items-center gap-x-3">
                       <ProviderIcon id={item.id} class="size-5 shrink-0 icon-strong-base" />
                       <span class="text-14-medium text-text-strong">{item.name}</span>
-                      <Show when={item.id === "demug"}>
+                      <Show when={item.id === "demug" || item.id === "opencode"}>
                         <Tag>{language.t("dialog.provider.tag.recommended")}</Tag>
                       </Show>
-                      <Show when={item.id === "demug-go"}>
+                      <Show when={item.id === "demug-go" || item.id === "opencode-go"}>
                         <Tag>{language.t("dialog.provider.tag.recommended")}</Tag>
                       </Show>
                     </div>

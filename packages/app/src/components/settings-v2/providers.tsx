@@ -10,6 +10,8 @@ import { useServerProtocol, useServerSDK } from "@/context/server-sdk"
 import { useServerSync } from "@/context/server-sync"
 import { DialogConnectProvider, useProviderConnectController } from "../dialog-connect-provider"
 import { DialogCustomProvider } from "../dialog-custom-provider"
+import { DialogFreeKeys } from "../dialog-free-keys"
+import { DialogOllama } from "../dialog-ollama"
 import { SettingsListV2 } from "./parts/list"
 import "./settings-v2.css"
 
@@ -17,8 +19,8 @@ type ProviderSource = "env" | "api" | "config" | "custom"
 type ProviderItem = ReturnType<ReturnType<typeof useProviders>["connected"]>[number]
 
 const PROVIDER_NOTES = [
-  { match: (id: string) => id === "demug", key: "dialog.provider.demug.note" },
-  { match: (id: string) => id === "demug-go", key: "dialog.provider.demugGo.tagline" },
+  { match: (id: string) => id === "demug" || id === "opencode", key: "dialog.provider.demug.note" },
+  { match: (id: string) => id === "demug-go" || id === "opencode-go", key: "dialog.provider.demugGo.tagline" },
   { match: (id: string) => id === "anthropic", key: "dialog.provider.anthropic.note" },
   { match: (id: string) => id.startsWith("github-copilot"), key: "dialog.provider.copilot.note" },
   { match: (id: string) => id === "openai", key: "dialog.provider.openai.note" },
@@ -49,7 +51,10 @@ export const SettingsProvidersV2: Component<{
   const connected = createMemo(() => {
     return providers
       .connected()
-      .filter((p) => p.id !== "demug" || Object.values(p.models).find((m) => m.cost?.input))
+      .filter(
+        (p) =>
+          (p.id !== "demug" && p.id !== "opencode") || Object.values(p.models).find((m) => m.cost?.input),
+      )
   })
 
   const popular = createMemo(() => {
@@ -195,6 +200,60 @@ export const SettingsProvidersV2: Component<{
         <div class="settings-v2-section">
           <h3 class="settings-v2-section-title">{language.t("settings.providers.section.popular")}</h3>
           <SettingsListV2>
+            <div class="settings-v2-provider-row" data-component="free-keys-section">
+              <div class="settings-v2-provider-lead">
+                <ProviderIcon
+                  id="synthetic"
+                  width={PROVIDER_ICON_SIZE}
+                  height={PROVIDER_ICON_SIZE}
+                  class="settings-v2-provider-icon shrink-0"
+                />
+                <div class="settings-v2-provider-copy">
+                  <div class="settings-v2-provider-main">
+                    <span class="settings-v2-provider-name">{language.t("freeKeys.title")}</span>
+                    <Tag>{language.t("freeKeys.section.free")}</Tag>
+                  </div>
+                  <p class="settings-v2-provider-description">{language.t("freeKeys.subtitle")}</p>
+                </div>
+              </div>
+              <ButtonV2
+                size="normal"
+                variant="neutral"
+                icon="plus"
+                onClick={() => {
+                  void dialog.show(() => <DialogFreeKeys directory={props.directory} />)
+                }}
+              >
+                {language.t("freeKeys.getkey")}
+              </ButtonV2>
+            </div>
+            <div class="settings-v2-provider-row" data-component="ollama-section">
+              <div class="settings-v2-provider-lead">
+                <ProviderIcon
+                  id="synthetic"
+                  width={PROVIDER_ICON_SIZE}
+                  height={PROVIDER_ICON_SIZE}
+                  class="settings-v2-provider-icon shrink-0"
+                />
+                <div class="settings-v2-provider-copy">
+                  <div class="settings-v2-provider-main">
+                    <span class="settings-v2-provider-name">{language.t("ollama.title")}</span>
+                    <Tag>{language.t("settings.providers.tag.custom")}</Tag>
+                  </div>
+                  <p class="settings-v2-provider-description">{language.t("ollama.subtitle")}</p>
+                </div>
+              </div>
+              <ButtonV2
+                size="normal"
+                variant="neutral"
+                icon="plus"
+                onClick={() => {
+                  void dialog.show(() => <DialogOllama />)
+                }}
+              >
+                {language.t("ollama.add")}
+              </ButtonV2>
+            </div>
             <For each={popular()}>
               {(item) => (
                 <div class="settings-v2-provider-row">
@@ -208,7 +267,7 @@ export const SettingsProvidersV2: Component<{
                     <div class="settings-v2-provider-copy">
                       <div class="settings-v2-provider-main">
                         <span class="settings-v2-provider-name">{item.name}</span>
-                        <Show when={item.id === "demug" || item.id === "demug-go"}>
+                        <Show when={item.id === "demug" || item.id === "opencode" || item.id === "demug-go" || item.id === "opencode-go"}>
                           <Tag>{language.t("dialog.provider.tag.recommended")}</Tag>
                         </Show>
                       </div>
