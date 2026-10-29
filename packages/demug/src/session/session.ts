@@ -959,7 +959,7 @@ function listByProject(
     experimentalWorkspaces: boolean
   },
 ) {
-  const conditions = [or(eq(SessionTable.project_id, input.projectID), eq(SessionTable.project_id, ProjectID.global))]
+  const conditions = [or(eq(SessionTable.project_id, input.projectID), eq(SessionTable.project_id, ProjectV2.ID.global))]
 
   if (input.workspaceID) {
     conditions.push(eq(SessionTable.workspace_id, input.workspaceID))

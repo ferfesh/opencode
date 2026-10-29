@@ -57,6 +57,13 @@ export const Flag = {
   get DEMUG_EXPERIMENTAL_REFERENCES() {
     return enabledByExperimental("DEMUG_EXPERIMENTAL_REFERENCES")
   },
+  get DEMUG_EXPERIMENTAL_SESSION_SWITCHING() {
+    return enabledByExperimental("DEMUG_EXPERIMENTAL_SESSION_SWITCHING")
+  },
+  get DEMUG_EXPERIMENTAL_OUTPUT_TOKEN_MAX() {
+    const value = parseInt(process.env["DEMUG_EXPERIMENTAL_OUTPUT_TOKEN_MAX"] ?? "", 10)
+    return Number.isFinite(value) && value > 0 ? value : undefined
+  },
   get DEMUG_TUI_CONFIG() {
     return process.env["DEMUG_TUI_CONFIG"]
   },

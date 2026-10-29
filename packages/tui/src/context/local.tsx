@@ -412,9 +412,11 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
       const [sessionStore, setSessionStore] = createStore<{
         ready: boolean
         pinned: string[]
+        dismissedRecent: string[]
       }>({
         ready: false,
         pinned: [],
+        dismissedRecent: [],
       })
 
       const filePath = path.join(paths.state, "session.json")
@@ -430,17 +432,25 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
         state.pending = false
         void writeJsonAtomic(filePath, {
           pinned: sessionStore.pinned,
+          dismissedRecent: sessionStore.dismissedRecent,
         })
       }
 
       readJson<unknown>(filePath)
         .then((x) => {
           if (!x || typeof x !== "object") return
-          const pinned = (x as Record<string, unknown>).pinned
+          const value = x as Record<string, unknown>
+          const pinned = value.pinned
           if (Array.isArray(pinned))
             setSessionStore(
               "pinned",
               pinned.filter((item): item is string => typeof item === "string"),
+            )
+          const dismissedRecent = value.dismissedRecent
+          if (Array.isArray(dismissedRecent))
+            setSessionStore(
+              "dismissedRecent",
+              dismissedRecent.filter((item): item is string => typeof item === "string"),
             )
         })
         .catch(() => {})
@@ -460,6 +470,12 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
             setSessionStore(
               "pinned",
               sessionStore.pinned.filter((x) => x !== sessionID),
+            )
+          }
+          if (sessionStore.dismissedRecent.includes(sessionID)) {
+            setSessionStore(
+              "dismissedRecent",
+              sessionStore.dismissedRecent.filter((x) => x !== sessionID),
             )
           }
           save()
@@ -488,6 +504,19 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
               ? sessionStore.pinned.filter((x) => x !== sessionID)
               : [...sessionStore.pinned, sessionID]
             setSessionStore("pinned", next)
+            save()
+          })
+        },
+        dismissedRecent() {
+          return sessionStore.dismissedRecent
+        },
+        toggleRecent(sessionID: string) {
+          batch(() => {
+            const exists = sessionStore.dismissedRecent.includes(sessionID)
+            const next = exists
+              ? sessionStore.dismissedRecent.filter((x) => x !== sessionID)
+              : [...sessionStore.dismissedRecent, sessionID]
+            setSessionStore("dismissedRecent", next)
             save()
           })
         },

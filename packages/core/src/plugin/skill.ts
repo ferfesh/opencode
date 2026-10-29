@@ -30,10 +30,10 @@ export const Plugin = define({
           }),
         }),
       )
-      editor.source(
-        new SkillV2.EmbeddedSource({
+      draft.source(
+        SkillV2.EmbeddedSource.make({
           type: "embedded",
-          skill: new SkillV2.Info({
+          skill: SkillV2.Info.make({
             name: "surgical-editing",
             description:
               "Surgical Editing Protocol - Read-only chat mode with strict edit permission control. / بروتوكول التعديل الجراحي - وضع محادثة للقراءة فقط مع تحكم صارم بصلاحيات التعديل",
@@ -42,10 +42,10 @@ export const Plugin = define({
           }),
         }),
       )
-      editor.source(
-        new SkillV2.EmbeddedSource({
+      draft.source(
+        SkillV2.EmbeddedSource.make({
           type: "embedded",
-          skill: new SkillV2.Info({
+          skill: SkillV2.Info.make({
             name: "project-init",
             description:
               "Project Init Protocol - Structured project bootstrapping with mandatory planning. / بروتوكول تهيئة المشاريع - تخطيط منظم للمشاريع الجديدة",

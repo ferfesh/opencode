@@ -18,6 +18,7 @@ import { errorMessage } from "../util/error"
 import { DialogSessionDeleteFailed } from "./dialog-session-delete-failed"
 import { useCommandShortcut } from "../keymap"
 import { useEvent } from "../context/event"
+import { Flag } from "@demug-ai/core/flag/flag"
 
 type SessionListFilter = { scope?: "project"; path?: string }
 

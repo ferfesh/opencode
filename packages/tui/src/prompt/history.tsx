@@ -26,6 +26,13 @@ export type PromptInfo = {
 
 export const MAX_HISTORY_ENTRIES = 50
 
+export function isDuplicateEntry(previous: PromptInfo | undefined, current: PromptInfo) {
+  if (!previous) return false
+  if (previous.input !== current.input) return false
+  if (previous.mode !== current.mode) return false
+  return JSON.stringify(previous.parts) === JSON.stringify(current.parts)
+}
+
 export function parsePromptHistory(text: string) {
   return text
     .split("\n")
@@ -79,6 +86,7 @@ export const { use: usePromptHistory, provider: PromptHistoryProvider } = create
       },
       append(item: PromptInfo) {
         const entry = structuredClone(unwrap(item))
+        if (isDuplicateEntry(store.history.at(-1), entry)) return
         let trimmed = false
         setStore(
           produce((draft) => {

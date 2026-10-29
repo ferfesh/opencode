@@ -2,7 +2,7 @@ import { Effect, Schema } from "effect"
 import * as Tool from "./tool"
 import { Question } from "../question"
 import { Session } from "@/session/session"
-import { MessageV2 } from "../session/message-v2"
+import { SessionV1 } from "@demug-ai/core/v1/session"
 import { Provider } from "@/provider/provider"
 import { InstanceState } from "@/effect/instance-state"
 import { MessageID, PartID } from "../session/schema"
@@ -45,7 +45,7 @@ export const EditEnterTool = Tool.define(
           const model =
             lastUser?.info.role === "user" && lastUser.info.model ? lastUser.info.model : yield* provider.defaultModel()
 
-          const msg: MessageV2.User = {
+          const msg: SessionV1.User = {
             id: MessageID.ascending(),
             sessionID: ctx.sessionID,
             role: "user",
@@ -61,7 +61,7 @@ export const EditEnterTool = Tool.define(
             type: "text",
             text: "Editing mode activated. You may now edit files.",
             synthetic: true,
-          } satisfies MessageV2.TextPart)
+          } satisfies SessionV1.TextPart)
 
           return {
             title: "Switching to build agent",
